@@ -17,5 +17,6 @@ The current baseline is split by business responsibility:
 - `V5__create_admissions.sql`
 - `V6__create_dashboard_views.sql`
 - `V7__enforce_one_active_admission.sql`
+- `V8__synchronize_bed_status.sql`
 
-Future changes must start at `V8`.
+Future changes must start at `V9`.
