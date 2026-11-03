@@ -68,4 +68,4 @@ Migration `V7__enforce_one_active_admission.sql` enforces these business rules:
 
 Migration `V8__synchronize_bed_status.sql` updates the related bed automatically when an admission is inserted, updated, or deleted.
 
-The enforcement uses nullable generated columns and unique indexes. In MySQL, multiple `NULL` values are allowed in a unique index, so non-active historical rows do not conflict with one another.
+The enforcement uses nullable helper columns and unique indexes. The V7 triggers maintain those helper columns. In MySQL and MariaDB, multiple `NULL` values are allowed in a unique index, so non-active historical rows do not conflict with one another.
