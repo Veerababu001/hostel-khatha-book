@@ -1,4 +1,4 @@
-# Hostel Khatha entity relationship diagram
+# Hostel Katha Book entity relationship diagram
 
 The diagram below reflects the relationships implemented by migrations `V1` through `V5`.
 

@@ -1,7 +1,7 @@
 -- Demo records for manager presentation.
 -- Run all migrations first, then run this file once in development only.
 
-USE habitat_hostel_dev;
+USE hostel_katha_book_dev;
 
 INSERT INTO owners (owner_id, full_name, email, phone, password_hash)
 VALUES (1, 'Vivek Kumar', 'vivek.kumar@example.com', '+919876500001', '$2a$10$demoHashReplaceInApplication');
