@@ -1,15 +1,16 @@
 -- Demo records for manager presentation.
--- Run all migrations first, then run this file once in development only.
+-- Create an owner through POST /api/v1/auth/signup first, then run this file once.
+-- Change @seed_owner_email to the registered owner's email when needed.
 
 USE hostel_katha_book_dev;
 
-INSERT INTO owners (owner_id, full_name, email, phone, password_hash)
-VALUES (1, 'Vivek Kumar', 'vivek.kumar@example.com', '+919876500001', '$2a$10$demoHashReplaceInApplication');
+SET @seed_owner_email = 'vivek.kumar@example.com';
+SET @seed_owner_id = (SELECT owner_id FROM owners WHERE email = @seed_owner_email);
 
 INSERT INTO hostels (hostel_id, owner_id, hostel_name, location, address_line, city, monthly_food_expense)
 VALUES
-    (1, 1, 'Maple House', 'Koramangala, Bengaluru', '12A 5th Block', 'Bengaluru', 68200.00),
-    (2, 1, 'Cedar Courtyard', 'Indiranagar, Bengaluru', '44 2nd Main Road', 'Bengaluru', 28700.00);
+    (1, @seed_owner_id, 'Maple House', 'Koramangala, Bengaluru', '12A 5th Block', 'Bengaluru', 68200.00),
+    (2, @seed_owner_id, 'Cedar Courtyard', 'Indiranagar, Bengaluru', '44 2nd Main Road', 'Bengaluru', 28700.00);
 
 INSERT INTO rooms (room_id, hostel_id, floor_number, floor_name, room_number, room_type, monthly_room_expense, layout_x, layout_y, layout_width, layout_height)
 VALUES
@@ -29,17 +30,39 @@ VALUES
     (7, 4, 'B1', 'OCCUPIED'),
     (8, 4, 'B2', 'AVAILABLE');
 
-INSERT INTO hostellers (hosteller_id, full_name, phone, email, status)
+INSERT INTO hostellers (hosteller_id, owner_id, full_name, phone, email, status)
 VALUES
-    (1, 'Aarav Mehta', '+919876521001', 'aarav.mehta@example.com', 'ACTIVE'),
-    (2, 'Rohan Shah', '+919876521002', 'rohan.shah@example.com', 'ACTIVE'),
-    (3, 'Nisha Menon', '+919876521004', 'nisha.menon@example.com', 'ACTIVE');
+    (1, @seed_owner_id, 'Aarav Mehta', '+919876521001', 'aarav.mehta@example.com', 'ACTIVE'),
+    (2, @seed_owner_id, 'Rohan Shah', '+919876521002', 'rohan.shah@example.com', 'ACTIVE'),
+    (3, @seed_owner_id, 'Nisha Menon', '+919876521004', 'nisha.menon@example.com', 'ACTIVE');
 
 INSERT INTO admissions (admission_id, hosteller_id, bed_id, admission_status, joining_date, expected_vacating_date, monthly_fee, advance_amount, outstanding_due, next_due_date, payment_status)
 VALUES
     (1, 1, 1, 'ACTIVE', '2025-01-12', '2026-01-11', 18500.00, 37000.00, 0.00, '2026-12-01', 'PAID'),
     (2, 2, 2, 'ACTIVE', '2025-03-03', '2026-03-02', 18500.00, 18500.00, 3700.00, '2026-11-01', 'OVERDUE'),
     (3, 3, 4, 'VACATING', '2025-02-18', '2025-11-30', 19500.00, 39000.00, 0.00, '2026-11-01', 'PAID');
+
+-- Keep the demo opening balance in sync with the V9 billing ledger.
+INSERT INTO billing_cycles (billing_cycle_id, admission_id, billing_period, due_date, amount, amount_paid, billing_status)
+SELECT
+    1,
+    admission_id,
+    DATE_SUB(next_due_date, INTERVAL (DAYOFMONTH(next_due_date) - 1) DAY),
+    next_due_date,
+    outstanding_due,
+    0.00,
+    CASE WHEN next_due_date < CURRENT_DATE THEN 'OVERDUE' ELSE 'PENDING' END
+FROM admissions
+WHERE admission_id = 2 AND outstanding_due > 0.00;
+
+-- V8 sets active beds to OCCUPIED; restore the financial status after loading the ledger.
+UPDATE beds SET bed_status = 'PAYMENT_OVERDUE' WHERE bed_id = 2;
+
+INSERT INTO expenses (expense_id, hostel_id, category, description, amount, expense_date)
+VALUES
+    (1, 1, 'UTILITIES', 'Monthly electricity and water', 4200.00, CURRENT_DATE),
+    (2, 1, 'MAINTENANCE', 'Common area repairs', 1800.00, DATE_SUB(CURRENT_DATE, INTERVAL 1 DAY)),
+    (3, 2, 'INTERNET', 'Monthly internet service', 3200.00, CURRENT_DATE);
 
 -- Presentation queries
 SELECT * FROM owners;

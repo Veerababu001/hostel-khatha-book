@@ -18,5 +18,6 @@ The current baseline is split by business responsibility:
 - `V6__create_dashboard_views.sql`
 - `V7__enforce_one_active_admission.sql`
 - `V8__synchronize_bed_status.sql`
+- `V9__add_owner_scoped_financial_ledger.sql`
 
-Future changes must start at `V9`.
+Future changes must start at `V10`.
