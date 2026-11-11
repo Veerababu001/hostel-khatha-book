@@ -1,58 +1,29 @@
-# Hostel Katha Book Frontend (Presentation Tier)
+# Frontend
 
-Single-page web application built with **React** and **Vite**, forming the presentation tier of the Hostel Katha Book three-tier architecture.
+The React/Vite frontend reads and writes live data through the Spring Boot API. It does not include demo records or an offline sample-data fallback. The API URL defaults to `http://localhost:8080/api/v1`; set `VITE_API_URL` before starting Vite to use another backend URL.
 
-## Architecture
+## Run locally
 
-The presentation tier is organized into modular layers:
+1. Start MySQL and apply the database migrations as described in the repository's [database README](../database/README.md).
+2. Configure and start the backend as described in [backend README](../backend/README.md). It should be available at `http://localhost:8080`.
+3. In a separate PowerShell window, from the repository root, start the frontend:
 
-- **`pages/`**: Primary application views
-  - `DashboardPage.jsx`: Portfolio overview, quick stat cards, occupancy & dues panels, and consolidated financial overview.
-  - `HostelsPage.jsx`: Portfolio properties grid with inline financial performance overview per hostel.
-  - `ExplorerPage.jsx`: Floor-by-floor interactive architectural floor plan, room layouts, bed drawer, and scoped property/room financial ledger.
-  - `PaymentsPage.jsx`: Consolidated collections, dues, and operating expenses view.
-- **`components/`**: Reusable UI components
-  - `layout/`: `Sidebar.jsx`, `Topbar.jsx`, `Breadcrumbs.jsx`
-  - `dashboard/`: `StatCard.jsx`, `OccupancyPanel.jsx`, `DuesPanel.jsx`
-  - `hostels/`: `HostelCard.jsx`, `HostelGrid.jsx`
-  - `explorer/`: `FloorPlan.jsx`, `BedLayout.jsx`, `BedPanel.jsx`
-  - `finance/`: `FinancialOverviewSection.jsx`, `HostelFinancialCard.jsx`, `FinanceMetric.jsx`
-  - `auth/`: `AuthGate.jsx` (Sign in / Sign up), `OwnerSetup.jsx` (Multi-step owner onboarding wizard)
-- **`services/`**:
-  - `api.js`: Centralized REST API client for communicating with Spring Boot backend endpoints (`/api/v1/*`), with seamless mock data fallbacks for standalone mode.
-- **`data/`**:
-  - `hostelData.js`: Hostels, floors, rooms, beds, and tenant admission seed structures.
-  - `financialData.js`: Monthly revenue, food expenses, dues, floor and room financial records.
+   ```powershell
+   npm run dev
+   ```
 
-## Financial Overview Behavior
+4. Open `http://localhost:5173`, create an owner account, and sign in. The account and all records are stored by the backend database.
 
-The financial overview is an in-page, native presentation section (replacing the previous pop-up modal launcher):
+Vite's dependencies are declared in `frontend/package.json`. If they are not installed yet, run `npm install --prefix frontend` once. To build the production bundle, run `npm run build` at the repository root.
 
-1. **Home / Overview Page (`DashboardPage`)**: Displays the portfolio-wide revenue, food expenses, total payment dues, net cashflow, and property breakdown inline.
-2. **Hostels Page (`HostelsPage`)**: When opened, displays the hostel financial performance overview alongside property cards.
-3. **Property & Room Explorer (`ExplorerPage`)**: When opened, displays the property financial snapshot scoped directly to the selected hostel, floor, and room, highlighting room-level dues and collection status.
+## Manual end-to-end testing
 
-## Development & Build
+Use an account and database intended for development. The browser's Network tab should show `/api/v1` requests to the backend; authenticated requests include a bearer token. No hostels or people are invented by the frontend.
 
-From the repository root:
+1. **Authentication:** Register with a name, unique email, international phone number (for example `+919876500001`), and password of at least 10 characters. Sign out and sign back in. Reload and verify the session is restored. Try a wrong password and confirm the API error is shown.
+2. **Hostel and occupancy:** Add a hostel, open **Rooms & beds**, add a room, then add one or more beds. Verify the hostel selector, room list, and overview reflect the server's data. Confirm an account with no hostel shows an empty state rather than example rows.
+3. **Hostellers and admissions:** From **Hostellers**, add a hosteller with a valid international phone number, choose a hostel and an available bed, and complete the joining and fee details in the same form. Verify the hosteller appears in the table and occupancy updates after reload. Check the hosteller out and verify the admission state updates.
+5. **Finance:** Record an expense and check the expense list and summary. For an active admission, issue a billing cycle, record a payment no greater than the outstanding balance, and verify its balance changes.
+6. **Errors and access:** Stop the backend and refresh to check that the connection error is visible. Restart it and refresh. Sign out, then verify protected API calls are not accessible without signing in.
 
-```powershell
-# Start Vite development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
-```
-
-Or from the `frontend/` directory:
-
-```powershell
-cd frontend
-npm run dev
-```
-
-During development, requests to `/api` are automatically proxied to the Spring Boot backend at `http://localhost:8080`.
-
+The frontend provides hostel, room, bed, hosteller, admission/check-out, billing/payment, and expense workflows. It reads current records from the authenticated backend; use the optional database seed only when you specifically want development data.
