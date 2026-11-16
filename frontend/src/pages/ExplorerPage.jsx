@@ -4,9 +4,11 @@ import { ArrowLeft, ArrowRight, BedDouble, Building2, Sparkles } from 'lucide-re
 import Topbar from '../components/layout/Topbar';
 import Breadcrumbs from '../components/layout/Breadcrumbs';
 import FloorPlan from '../components/explorer/FloorPlan';
+import FloorStack from '../components/explorer/FloorStack';
 import BedLayout from '../components/explorer/BedLayout';
 import BedPanel from '../components/explorer/BedPanel';
 import { hostelService } from '../services/api';
+import './ExplorerPage.css';
 
 export default function ExplorerPage({ hostel, onDashboard, onHostels, onOpenMenu, onDataChanged, owner }) {
   const [floorIndex, setFloorIndex] = useState(0);
@@ -88,19 +90,7 @@ export default function ExplorerPage({ hostel, onDashboard, onHostels, onOpenMen
 
         {!room ? (
           <>
-            <div className="floor-tabs">
-              {hostel.floors.map((item, index) => (
-                <button
-                  key={item.id}
-                  className={index === floorIndex ? 'active' : ''}
-                  onClick={() => handleFloor(index)}
-                  type="button"
-                >
-                  <span>{String(index).padStart(2, '0')}</span>
-                  {item.shortName} Floor
-                </button>
-              ))}
-            </div>
+            <FloorStack floors={hostel.floors} selectedIndex={floorIndex} onSelect={handleFloor} />
 
             <div className="floor-summary">
               <div>

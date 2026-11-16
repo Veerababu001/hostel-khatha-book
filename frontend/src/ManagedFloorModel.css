@@ -1,0 +1,24 @@
+.managed-floor-plan{position:relative;isolation:isolate;overflow:visible!important;border-color:#e5dce9!important;background:linear-gradient(145deg,#fff,#faf7fc)!important;box-shadow:0 8px 0 #e5dce9,0 15px 30px #2e183b0d!important;transition:transform 180ms ease,box-shadow 180ms ease}
+.managed-floor-plan:hover{transform:translateY(-2px);box-shadow:0 10px 0 #e5dce9,0 20px 35px #2e183b14!important}
+.managed-floor-model{display:grid;grid-template-columns:minmax(138px,.72fr) minmax(0,2.2fr) minmax(138px,.72fr);align-items:center;gap:clamp(12px,2vw,24px);padding:7px 0 5px}
+.managed-floor-plan .floor-room-grid{perspective:1000px;align-items:stretch}
+.managed-floor-plan .room-plan-card{position:relative;isolation:isolate;border-color:#e6ddea;background:linear-gradient(145deg,#fff,#fbf9fc);box-shadow:0 4px 0 #e8e0ed,0 9px 18px #2e183b0b;transition:transform 160ms ease,border-color 160ms ease,box-shadow 160ms ease}
+.managed-floor-plan .room-plan-card:hover{transform:translateY(-3px) rotateX(1deg);border-color:#c6afd5;box-shadow:0 6px 0 #dfd3e7,0 14px 24px #2e183b14}
+.managed-floor-callout{position:relative;display:grid;justify-items:start;align-content:center;gap:5px;min-height:116px;padding:13px 14px;border:1px solid #e9e1ed;border-radius:12px;background:#fff;box-shadow:0 8px 20px #2817330b;opacity:0;pointer-events:none;transition:opacity 150ms ease,transform 150ms ease}
+.managed-floor-callout::after{position:absolute;top:calc(50% - 8px);width:14px;height:14px;border:1px solid #e9e1ed;background:#fff;content:"";transform:rotate(45deg)}
+.dues-callout::after{right:-8px;border-bottom:0;border-left:0}.vacancy-callout::after{left:-8px;border-top:0;border-right:0}
+.managed-floor-callout>span{display:grid;place-items:center;width:28px;height:28px;margin-bottom:1px;border-radius:8px;background:#fff0f0;color:#bd4c57}.managed-floor-callout.vacancy-callout>span{background:#eaf7ef;color:#28835e}
+.managed-floor-callout>small{color:#998da0;font-size:8px;font-weight:800;letter-spacing:.11em}.managed-floor-callout>strong{color:#35243e;font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums}.managed-floor-callout>strong i{font-size:10px;font-style:normal;font-weight:650}.managed-floor-callout>em{color:#958b9b;font-size:9px;font-style:normal}
+.managed-floor-plan:hover .managed-floor-callout,.managed-floor-plan:focus-within .managed-floor-callout{opacity:1;pointer-events:auto;transform:translateX(0)}
+.dues-callout{transform:translateX(7px)}.vacancy-callout{transform:translateX(-7px)}
+@media(max-width:900px){.managed-floor-model{grid-template-columns:minmax(112px,.55fr) minmax(0,2fr) minmax(112px,.55fr);gap:12px}.managed-floor-callout{padding:11px;min-height:106px}}
+@media(max-width:720px){.managed-floor-model{grid-template-columns:1fr 1fr;gap:13px 10px}.managed-floor-model>.floor-room-grid{grid-column:1/-1;grid-row:1}.managed-floor-callout{min-height:100px;padding:10px;opacity:1;pointer-events:auto;transform:none}.managed-floor-callout::after{top:-8px;left:calc(50% - 7px);right:auto;border:1px solid #e9e1ed;border-right:0;border-bottom:0}.dues-callout,.vacancy-callout{transform:none}.managed-floor-plan .room-plan-card{min-width:0}.managed-floor-plan .bed-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.managed-floor-plan,.managed-floor-callout,.managed-floor-plan .room-plan-card{transition:none}}
+html[data-theme='dark'] .managed-floor-plan{border-color:#2b3147!important;background:linear-gradient(145deg,#1b2134,#171c2d)!important;box-shadow:0 8px 0 #111729,0 15px 30px #0003!important}
+html[data-theme='dark'] .managed-floor-plan:hover{box-shadow:0 10px 0 #111729,0 20px 35px #0005!important}
+html[data-theme='dark'] .managed-floor-plan .room-plan-card{border-color:#30364c;background:linear-gradient(145deg,#20263a,#1a2032);box-shadow:0 4px 0 #111729,0 9px 18px #0003}
+html[data-theme='dark'] .managed-floor-plan .room-plan-card:hover{border-color:#63547f;box-shadow:0 6px 0 #111729,0 14px 24px #0005}
+html[data-theme='dark'] .managed-floor-callout{border-color:#353b54;background:#1b2134;box-shadow:0 8px 20px #0004}
+html[data-theme='dark'] .managed-floor-callout::after{border-color:#353b54;background:#1b2134}
+html[data-theme='dark'] .managed-floor-callout>strong{color:#f1eff8}
+html[data-theme='dark'] .managed-floor-callout>small,html[data-theme='dark'] .managed-floor-callout>em{color:#aeb3c4}
