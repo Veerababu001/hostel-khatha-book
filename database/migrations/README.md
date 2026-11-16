@@ -19,5 +19,10 @@ The current baseline is split by business responsibility:
 - `V7__enforce_one_active_admission.sql`
 - `V8__synchronize_bed_status.sql`
 - `V9__add_owner_scoped_financial_ledger.sql`
+- `V10__enforce_owner_scoped_hosteller_phone.sql`
+- `V11__add_hostel_address_details.sql`
+- `V12__add_historical_turnover.sql`
+- `V13__create_password_reset_tokens.sql`
+- `V14__persist_hostel_elevation_design.sql`
 
-Future changes must start at `V10`.
+Future changes must start at `V15`.

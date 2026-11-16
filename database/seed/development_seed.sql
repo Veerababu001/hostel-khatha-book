@@ -34,13 +34,15 @@ INSERT INTO hostellers (hosteller_id, owner_id, full_name, phone, email, status)
 VALUES
     (1, @seed_owner_id, 'Aarav Mehta', '+919876521001', 'aarav.mehta@example.com', 'ACTIVE'),
     (2, @seed_owner_id, 'Rohan Shah', '+919876521002', 'rohan.shah@example.com', 'ACTIVE'),
-    (3, @seed_owner_id, 'Nisha Menon', '+919876521004', 'nisha.menon@example.com', 'ACTIVE');
+    (3, @seed_owner_id, 'Nisha Menon', '+919876521004', 'nisha.menon@example.com', 'ACTIVE'),
+    (4, @seed_owner_id, 'Samir Rao', '+919876521005', 'samir.rao@example.com', 'INACTIVE');
 
 INSERT INTO admissions (admission_id, hosteller_id, bed_id, admission_status, joining_date, expected_vacating_date, monthly_fee, advance_amount, outstanding_due, next_due_date, payment_status)
 VALUES
     (1, 1, 1, 'ACTIVE', '2025-01-12', '2026-01-11', 18500.00, 37000.00, 0.00, '2026-12-01', 'PAID'),
     (2, 2, 2, 'ACTIVE', '2025-03-03', '2026-03-02', 18500.00, 18500.00, 3700.00, '2026-11-01', 'OVERDUE'),
-    (3, 3, 4, 'VACATING', '2025-02-18', '2025-11-30', 19500.00, 39000.00, 0.00, '2026-11-01', 'PAID');
+    (3, 3, 4, 'VACATING', '2025-02-18', '2025-11-30', 19500.00, 39000.00, 0.00, '2026-11-01', 'PAID'),
+    (4, 4, 3, 'COMPLETED', '2021-01-01', '2025-12-31', 18000.00, 18000.00, 0.00, NULL, 'PAID');
 
 -- Keep the demo opening balance in sync with the V9 billing ledger.
 INSERT INTO billing_cycles (billing_cycle_id, admission_id, billing_period, due_date, amount, amount_paid, billing_status)
@@ -55,6 +57,41 @@ SELECT
 FROM admissions
 WHERE admission_id = 2 AND outstanding_due > 0.00;
 
+-- Add monthly paid cycles for the historical stay (2021–2025) and current
+-- sample occupancy (January through October 2026) so the all-time turnover
+-- chart has collected income across the full trailing five years.
+INSERT INTO billing_cycles (admission_id, billing_period, due_date, amount, amount_paid, billing_status)
+WITH RECURSIVE historical_periods AS (
+    SELECT DATE('2021-01-01') AS billing_period
+    UNION ALL
+    SELECT DATE_ADD(billing_period, INTERVAL 1 MONTH)
+    FROM historical_periods
+    WHERE billing_period < '2025-12-01'
+)
+SELECT 4, billing_period, billing_period,
+       18000.00, 18000.00, 'PAID'
+FROM historical_periods;
+
+INSERT INTO billing_cycles (admission_id, billing_period, due_date, amount, amount_paid, billing_status)
+WITH RECURSIVE current_periods AS (
+    SELECT DATE('2026-01-01') AS billing_period
+    UNION ALL
+    SELECT DATE_ADD(billing_period, INTERVAL 1 MONTH)
+    FROM current_periods
+    WHERE billing_period < '2026-10-01'
+)
+SELECT 1, billing_period, billing_period,
+       18500.00, 18500.00, 'PAID'
+FROM current_periods;
+
+INSERT INTO payments (billing_cycle_id, amount, payment_date, payment_method, reference_number, notes)
+SELECT billing_cycle_id, amount, due_date, 'UPI',
+       CONCAT('DEMO-TURNOVER-', DATE_FORMAT(billing_period, '%Y%m')),
+       'Development sample payment'
+FROM billing_cycles
+WHERE (admission_id = 4 AND billing_period BETWEEN '2021-01-01' AND '2025-12-01')
+   OR (admission_id = 1 AND billing_period BETWEEN '2026-01-01' AND '2026-10-01');
+
 -- V8 sets active beds to OCCUPIED; restore the financial status after loading the ledger.
 UPDATE beds SET bed_status = 'PAYMENT_OVERDUE' WHERE bed_id = 2;
 
@@ -62,7 +99,9 @@ INSERT INTO expenses (expense_id, hostel_id, category, description, amount, expe
 VALUES
     (1, 1, 'UTILITIES', 'Monthly electricity and water', 4200.00, CURRENT_DATE),
     (2, 1, 'MAINTENANCE', 'Common area repairs', 1800.00, DATE_SUB(CURRENT_DATE, INTERVAL 1 DAY)),
-    (3, 2, 'INTERNET', 'Monthly internet service', 3200.00, CURRENT_DATE);
+    (3, 2, 'INTERNET', 'Monthly internet service', 3200.00, CURRENT_DATE),
+    (4, 1, 'SUPPLIES', 'Cleaning and pantry supplies', 1450.00, DATE_SUB(CURRENT_DATE, INTERVAL 3 DAY)),
+    (5, 2, 'MAINTENANCE', 'Bathroom plumbing service', 2300.00, DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY));
 
 -- Presentation queries
 SELECT * FROM owners;

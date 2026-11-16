@@ -11,6 +11,7 @@ Use the versioned files in `migrations/` for environment deployment:
 3. `V7__enforce_one_active_admission.sql` enforces active admission uniqueness.
 4. `V8__synchronize_bed_status.sql` synchronizes bed status automatically.
 5. `V9__add_owner_scoped_financial_ledger.sql` adds owner-scoped hostellers, billing cycles, payment receipts, and dated hostel expenses.
+6. `V10` through `V14` add owner-scoped phone uniqueness, hostel address details, historical turnover, password-reset tokens, and saved hostel elevation designs.
 
 The migration files are the single source of truth. A separate standalone schema script is intentionally not maintained because it can drift from the migration history.
 
@@ -25,7 +26,7 @@ The gap register reflects the current migrations and backend behavior; treat it 
 
 ## First local migration
 
-The repository contains migrations `V1` through `V9`. On the first run against an empty database, Flyway applies them in order and records them in `flyway_schema_history`.
+The repository contains migrations `V1` through `V14`. On the first run against an empty database, Flyway applies them in order and records them in `flyway_schema_history`.
 
 Before using the Windows wrapper, download and extract the Flyway CLI `13.11.1` distribution into `.tools/flyway-13.11.1` at the repository root. The `.tools/` directory is intentionally excluded from Git; each developer installs the local CLI separately.
 
@@ -76,3 +77,19 @@ The Spring Boot application is under `backend/`. It uses Hibernate `ddl-auto=val
 `flyway.conf` contains only non-secret local connectivity settings. Credentials must be supplied through `FLYWAY_USER` and `FLYWAY_PASSWORD` environment variables or the DevOps secret store.
 
 The bed-status trigger in `V8` is included because its business rule was explicitly approved. Stored functions and procedures are not included until the backend contract requires them.
+
+## Database checks
+
+After migrations have been applied, validate recorded migration checksums with:
+
+```powershell
+& ".\database\flyway.cmd" validate
+```
+
+The read-only smoke queries can be run against the development database with a MySQL account that has `SELECT` access:
+
+```powershell
+Get-Content database/tests/smoke_test.sql | mysql --host=localhost --user=your-audit-user --password hostel_katha_book_dev
+```
+
+The smoke file reports table counts and orphan-record counts; it is a manual diagnostic, not an assertion-based test runner. Review that every orphan count and `invalid_hostel_elevation_designs` is zero. To qualify a schema change for release, follow [the migration rules](migrations/README.md) and test both a clean database and an upgrade from the previous schema version. No automated MySQL migration test runner is currently included.

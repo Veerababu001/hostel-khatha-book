@@ -1,6 +1,6 @@
 # Database layer reference
 
-This reference describes the schema built by migrations `V1` through `V9`. The migration SQL is authoritative; Java mappings live in `backend/src/main/java/com/hostelkathabook/backend/domain/`.
+This reference describes the schema built by migrations `V1` through `V14`. The migration SQL is authoritative; Java mappings live in `backend/src/main/java/com/hostelkathabook/backend/domain/`.
 
 ## Data ownership and relationships
 
@@ -9,6 +9,8 @@ This reference describes the schema built by migrations `V1` through `V9`. The m
 - An admission links one hosteller to one bed and retains the stay and fee history.
 - Billing cycles belong to admissions. Payment rows are receipts for a billing cycle.
 - Expenses belong to a hostel.
+- Historical turnover is recorded per hostel and year.
+- Password reset tokens belong to an owner; only their hashes are stored.
 - Admission ownership is derived through `admissions.bed_id -> beds.room_id -> rooms.hostel_id -> hostels.owner_id`. Hosteller ownership is stored separately in `hostellers.owner_id`.
 
 See [ERD.md](ERD.md) for the relationship diagram. `hostellers.owner_id` is nullable to preserve legacy rows that V9 could not assign unambiguously.
@@ -29,6 +31,26 @@ Types below are MySQL types. `NULL` means the column is nullable. Unless noted, 
 | `status` | `ENUM('ACTIVE','INACTIVE')` | No, `ACTIVE` | Account status. |
 | `created_at`, `updated_at` | `TIMESTAMP` | No, current timestamp | `updated_at` refreshes on update. |
 
+### `historical_turnovers` — yearly turnover entered by the owner
+
+| Column | Type | Null/default | Meaning or rule |
+| --- | --- | --- | --- |
+| `historical_turnover_id` | `BIGINT UNSIGNED` | No | Primary key. |
+| `hostel_id` | `BIGINT UNSIGNED` | No | FK to `hostels`; annual records belong to one hostel. |
+| `turnover_year` | `SMALLINT UNSIGNED` | No | One record per hostel and year; V12 requires year >= 2010. |
+| `amount` | `DECIMAL(12,2)` | No | Historical turnover; V12 requires a non-negative amount. |
+| `created_at`, `updated_at` | `TIMESTAMP` | No, current timestamp | `updated_at` refreshes on update. |
+
+### `password_reset_tokens` — one-time password reset credentials
+
+| Column | Type | Null/default | Meaning or rule |
+| --- | --- | --- | --- |
+| `password_reset_token_id` | `BIGINT UNSIGNED` | No | Primary key. |
+| `owner_id` | `BIGINT UNSIGNED` | No | FK to `owners`; tokens are removed when their owner is deleted. |
+| `token_hash` | `VARCHAR(64)` | No | Unique hash; raw reset tokens are not stored. |
+| `created_at`, `expires_at` | `TIMESTAMP(6)` | No | Creation time and expiration time. |
+| `used_at` | `TIMESTAMP(6)` | Yes | Set after token use; tokens are single-use. |
+
 ### `hostels` — owner-managed properties
 
 | Column | Type | Null/default | Meaning or rule |
@@ -37,7 +59,8 @@ Types below are MySQL types. `NULL` means the column is nullable. Unless noted, 
 | `owner_id` | `BIGINT UNSIGNED` | No | FK to `owners`; owner deletion is restricted. |
 | `hostel_name` | `VARCHAR(150)` | No | Property name. |
 | `location` | `VARCHAR(255)` | No | Required location label. |
-| `address_line`, `city`, `image_url` | `VARCHAR(255)`, `VARCHAR(100)`, `VARCHAR(500)` | Yes | Optional details. |
+| `address_line`, `address_line_2`, `city`, `pincode`, `state`, `country`, `location_url`, `image_url` | `VARCHAR(255)`, `VARCHAR(255)`, `VARCHAR(100)`, `VARCHAR(20)`, `VARCHAR(100)`, `VARCHAR(100)`, `VARCHAR(500)`, `VARCHAR(500)` | Yes | Optional address and location details; added across V2 and V11. |
+| `elevation_design` | `VARCHAR(30)` | No, `courtyard` | Selected building design (`courtyard`, `brick`, or `modern`), added in V14. |
 | `monthly_food_expense` | `DECIMAL(12,2)` | No, `0.00` | Recurring monthly estimate; database check requires non-negative. |
 | `status` | `ENUM('ACTIVE','INACTIVE')` | No, `ACTIVE` | Property status. |
 | `created_at`, `updated_at` | `TIMESTAMP` | No, current timestamp | `updated_at` refreshes on update. |

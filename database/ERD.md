@@ -1,6 +1,6 @@
 # Hostel Katha Book entity relationship diagram
 
-The diagram below reflects the relationships implemented by migrations `V1` through `V9`.
+The diagram below reflects the relationships implemented by migrations `V1` through `V14`.
 
 ```mermaid
 erDiagram
@@ -13,6 +13,8 @@ erDiagram
     admissions ||--o{ billing_cycles : billed_by
     billing_cycles ||--o{ payments : receives
     hostels ||--o{ expenses : records
+    hostels ||--o{ historical_turnovers : reports
+    owners ||--o{ password_reset_tokens : resets
 
     owners {
         BIGINT owner_id PK
@@ -30,8 +32,14 @@ erDiagram
         VARCHAR hostel_name
         VARCHAR location
         VARCHAR address_line "NULL"
+        VARCHAR address_line_2 "NULL"
         VARCHAR city "NULL"
+        VARCHAR pincode "NULL"
+        VARCHAR state "NULL"
+        VARCHAR country "NULL"
+        VARCHAR location_url "NULL"
         VARCHAR image_url "NULL"
+        VARCHAR elevation_design
         DECIMAL monthly_food_expense
         ENUM status "ACTIVE/INACTIVE"
         TIMESTAMP created_at
@@ -128,6 +136,22 @@ erDiagram
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
+    historical_turnovers {
+        BIGINT historical_turnover_id PK
+        BIGINT hostel_id FK
+        SMALLINT turnover_year
+        DECIMAL amount
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+    password_reset_tokens {
+        BIGINT password_reset_token_id PK
+        BIGINT owner_id FK
+        VARCHAR token_hash UK
+        TIMESTAMP created_at
+        TIMESTAMP expires_at
+        TIMESTAMP used_at "NULL"
+    }
 ```
 
 `admissions` is the association between a hosteller and a bed. Historical admissions are retained, while `admission_status` identifies the current lifecycle state.
@@ -145,6 +169,8 @@ Migration `V7__enforce_one_active_admission.sql` enforces these business rules:
 Migration `V8__synchronize_bed_status.sql` updates the related bed automatically when an admission is inserted, updated, or deleted.
 
 Migration `V9__add_owner_scoped_financial_ledger.sql` adds owner scope to hosteller records and creates monthly billing cycles, payment receipts, and dated hostel expenses. Legacy hostellers are assigned only where their admissions resolve to a single owner.
+
+Migrations V10 and V11 add per-owner hosteller phone uniqueness and hostel address details. V12 adds annual historical turnover by hostel; V13 adds hashed, expiring password-reset tokens; V14 stores a hostel's selected elevation design.
 
 Column definitions, key constraints, view behavior, and database-layer review findings are documented in [DATA_DICTIONARY.md](DATA_DICTIONARY.md). In particular, the V6 financial view reflects the pre-ledger admission summaries, not the V9 payment and expense tables.
 

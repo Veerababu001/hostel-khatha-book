@@ -17,6 +17,12 @@ if defined JAVA_HOME (
 
 set "FLYWAY_JAVA_CMD=java"
 pushd "%~dp0.." || exit /b 1
+if not exist ".tools\flyway-13.11.1\flyway.cmd" (
+  echo Flyway CLI was not found at .tools\flyway-13.11.1\flyway.cmd.
+  echo Download and extract the Flyway CLI 13.11.1 distribution into .tools\flyway-13.11.1.
+  popd
+  exit /b 1
+)
 ".tools\flyway-13.11.1\flyway.cmd" -configFiles="database/flyway.conf" %*
 set "flywayExitCode=%ERRORLEVEL%"
 popd
