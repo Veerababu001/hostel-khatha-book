@@ -51,6 +51,7 @@ public class Owner {
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public OwnerStatus getStatus() { return status; }
     public void setStatus(OwnerStatus status) { this.status = status; }
 }

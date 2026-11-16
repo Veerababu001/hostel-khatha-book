@@ -20,8 +20,9 @@ public final class ResponseMapper {
 
     public static Responses.HostelView hostel(Hostel hostel) {
         return new Responses.HostelView(hostel.getHostelId(), hostel.getHostelName(), hostel.getLocation(),
-                hostel.getAddressLine(), hostel.getCity(), hostel.getImageUrl(),
-                hostel.getMonthlyFoodExpense(), hostel.getStatus());
+                hostel.getAddressLine(), hostel.getCity(), hostel.getAddressLine2(), hostel.getPincode(),
+                hostel.getState(), hostel.getCountry(), hostel.getLocationUrl(), hostel.getImageUrl(),
+                hostel.getMonthlyFoodExpense(), hostel.getStatus(), hostel.getElevationDesign());
     }
 
     public static Responses.RoomView room(Room room, long bedCount) {

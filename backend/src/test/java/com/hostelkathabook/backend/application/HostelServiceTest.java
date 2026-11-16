@@ -63,7 +63,8 @@ class HostelServiceTest {
     @DisplayName("create() should persist new hostel when owner exists")
     void create_WhenOwnerExists_ShouldSaveHostel() {
         Requests.HostelSave request = new Requests.HostelSave(
-                "Green Valley", "Uptown", "Street 5", "Metro", null, BigDecimal.valueOf(3000), HostelStatus.ACTIVE
+                "Green Valley", "Uptown", "Street 5", "Metro", null, null, null, null, null, null,
+                BigDecimal.valueOf(3000), HostelStatus.ACTIVE, "brick"
         );
         when(ownerRepository.findById(1L)).thenReturn(Optional.of(mockOwner));
         when(hostelRepository.save(any(Hostel.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -72,6 +73,7 @@ class HostelServiceTest {
 
         assertThat(created).isNotNull();
         assertThat(created.hostelName()).isEqualTo("Green Valley");
+        assertThat(created.elevationDesign()).isEqualTo("brick");
         verify(hostelRepository).save(any(Hostel.class));
     }
 
@@ -79,7 +81,8 @@ class HostelServiceTest {
     @DisplayName("create() should throw NotFoundException if owner does not exist")
     void create_WhenOwnerNotFound_ShouldThrowException() {
         Requests.HostelSave request = new Requests.HostelSave(
-                "Green Valley", "Uptown", null, null, null, BigDecimal.ZERO, HostelStatus.ACTIVE
+                "Green Valley", "Uptown", null, null, null, null, null, null, null, null,
+                BigDecimal.ZERO, HostelStatus.ACTIVE, null
         );
         when(ownerRepository.findById(999L)).thenReturn(Optional.empty());
 

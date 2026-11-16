@@ -40,6 +40,12 @@ public class HostelService {
         Hostel hostel = new Hostel(owner, request.hostelName().trim(), request.location().trim(),
                 trimToNull(request.addressLine()), trimToNull(request.city()), trimToNull(request.imageUrl()),
                 request.monthlyFoodExpense(), request.status());
+        hostel.setAddressLine2(trimToNull(request.addressLine2()));
+        hostel.setPincode(trimToNull(request.pincode()));
+        hostel.setState(trimToNull(request.state()));
+        hostel.setCountry(trimToNull(request.country()));
+        hostel.setLocationUrl(trimToNull(request.locationUrl()));
+        if (request.elevationDesign() != null) hostel.setElevationDesign(request.elevationDesign());
         return ResponseMapper.hostel(hostels.save(hostel));
     }
 
@@ -50,9 +56,15 @@ public class HostelService {
         hostel.setLocation(request.location().trim());
         hostel.setAddressLine(trimToNull(request.addressLine()));
         hostel.setCity(trimToNull(request.city()));
+        hostel.setAddressLine2(trimToNull(request.addressLine2()));
+        hostel.setPincode(trimToNull(request.pincode()));
+        hostel.setState(trimToNull(request.state()));
+        hostel.setCountry(trimToNull(request.country()));
+        hostel.setLocationUrl(trimToNull(request.locationUrl()));
         hostel.setImageUrl(trimToNull(request.imageUrl()));
         hostel.setMonthlyFoodExpense(request.monthlyFoodExpense());
         hostel.setStatus(request.status());
+        if (request.elevationDesign() != null) hostel.setElevationDesign(request.elevationDesign());
         return ResponseMapper.hostel(hostel);
     }
 

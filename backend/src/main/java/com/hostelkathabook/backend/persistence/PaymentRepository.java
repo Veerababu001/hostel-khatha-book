@@ -21,4 +21,19 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
                                 @Param("ownerId") Long ownerId,
                                 @Param("fromDate") LocalDate fromDate,
                                 @Param("toDate") LocalDate toDate);
+
+    @Query("select coalesce(sum(c.amountPaid), 0.00) from BillingCycle c "
+            + "where c.admission.bed.room.hostel.hostelId = :hostelId "
+            + "and c.admission.bed.room.hostel.owner.ownerId = :ownerId "
+            + "and c.dueDate between :fromDate and :toDate and c.amountPaid > 0 "
+            + "and not exists (select p.paymentId from Payment p where p.billingCycle = c)")
+    BigDecimal sumOwnedLegacyCollected(@Param("hostelId") Long hostelId,
+                                       @Param("ownerId") Long ownerId,
+                                       @Param("fromDate") LocalDate fromDate,
+                                       @Param("toDate") LocalDate toDate);
+
+    @Query("select coalesce(sum(p.amount), 0.00) from Payment p where p.billingCycle.admission.bed.room.hostel.hostelId = :hostelId and p.paymentDate between :fromDate and :toDate")
+    BigDecimal sumHostelPayments(@Param("hostelId") Long hostelId,
+                                 @Param("fromDate") LocalDate fromDate,
+                                 @Param("toDate") LocalDate toDate);
 }

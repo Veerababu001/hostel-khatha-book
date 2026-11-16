@@ -3,6 +3,7 @@ package com.hostelkathabook.backend.api;
 import com.hostelkathabook.backend.api.dto.Requests;
 import com.hostelkathabook.backend.api.dto.Responses;
 import com.hostelkathabook.backend.application.OwnerAuthService;
+import com.hostelkathabook.backend.application.PasswordResetService;
 import com.hostelkathabook.backend.security.CurrentOwner;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final OwnerAuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(OwnerAuthService authService) {
+    public AuthController(OwnerAuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/signup")
@@ -34,6 +37,18 @@ public class AuthController {
     @PostMapping("/login")
     public Responses.AuthView login(@Valid @RequestBody Requests.Login request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody Requests.PasswordResetRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody Requests.PasswordResetConfirm request) {
+        passwordResetService.resetPassword(request.token(), request.password());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")

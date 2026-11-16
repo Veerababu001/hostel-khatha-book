@@ -8,6 +8,7 @@ import com.hostelkathabook.backend.common.NotFoundException;
 import com.hostelkathabook.backend.domain.Expense;
 import com.hostelkathabook.backend.domain.Hostel;
 import com.hostelkathabook.backend.persistence.ExpenseRepository;
+import com.hostelkathabook.backend.persistence.HistoricalTurnoverRepository;
 import com.hostelkathabook.backend.persistence.AdmissionRepository;
 import com.hostelkathabook.backend.persistence.PaymentRepository;
 import com.hostelkathabook.backend.persistence.RoomRepository;
@@ -27,15 +28,18 @@ public class ExpenseService {
     private final PaymentRepository payments;
     private final RoomRepository rooms;
     private final BillingService billingService;
+    private final HistoricalTurnoverRepository historicalTurnovers;
 
     public ExpenseService(ExpenseRepository expenses, HostelService hostelService, AdmissionRepository admissions,
-                          PaymentRepository payments, RoomRepository rooms, BillingService billingService) {
+                          PaymentRepository payments, RoomRepository rooms, BillingService billingService,
+                          HistoricalTurnoverRepository historicalTurnovers) {
         this.expenses = expenses;
         this.hostelService = hostelService;
         this.admissions = admissions;
         this.payments = payments;
         this.rooms = rooms;
         this.billingService = billingService;
+        this.historicalTurnovers = historicalTurnovers;
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +80,12 @@ public class ExpenseService {
         DateRange range = range(from, to);
         Hostel hostel = hostelService.requireOwnedHostel(ownerId, hostelId);
         billingService.refreshHostelState(ownerId, hostelId);
-        BigDecimal collectedIncome = payments.sumOwnedPayments(hostelId, ownerId, range.from(), range.to());
+        BigDecimal collectedIncome = payments.sumOwnedPayments(hostelId, ownerId, range.from(), range.to())
+                // Older billing cycles kept collected amounts on the cycle before payment events were
+                // recorded separately. Include those amounts only when the cycle has no ledger rows.
+                .add(payments.sumOwnedLegacyCollected(hostelId, ownerId, range.from(), range.to()))
+                .add(historicalTurnovers.sumOwnedTurnover(hostelId, ownerId,
+                        firstFullyIncludedYear(range.from()), lastFullyIncludedYear(range.to())));
         BigDecimal recordedExpenses = expenses.sumOwnedExpenses(hostelId, ownerId, range.from(), range.to());
         BigDecimal outstanding = admissions.findAllOwnedByHostel(hostelId, ownerId).stream()
                 .map(admission -> admission.getOutstandingDue() == null
@@ -109,6 +118,16 @@ public class ExpenseService {
 
     private static String trimToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static int firstFullyIncludedYear(LocalDate from) {
+        int year = from.getYear();
+        return from.isAfter(LocalDate.of(year, 1, 1)) ? year + 1 : year;
+    }
+
+    private static int lastFullyIncludedYear(LocalDate to) {
+        int year = to.getYear();
+        return to.isBefore(LocalDate.of(year, 12, 31)) ? year - 1 : year;
     }
 
     private record DateRange(LocalDate from, LocalDate to) { }

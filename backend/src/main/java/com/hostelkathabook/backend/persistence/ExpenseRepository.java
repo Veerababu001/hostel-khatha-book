@@ -21,4 +21,15 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
                                 @Param("ownerId") Long ownerId,
                                 @Param("fromDate") LocalDate fromDate,
                                 @Param("toDate") LocalDate toDate);
+
+    @Query("select coalesce(sum(e.amount), 0.00) from Expense e where e.hostel.hostelId = :hostelId and e.expenseDate between :fromDate and :toDate")
+    BigDecimal sumHostelExpenses(@Param("hostelId") Long hostelId,
+                                 @Param("fromDate") LocalDate fromDate,
+                                 @Param("toDate") LocalDate toDate);
+
+    @Query("select coalesce(sum(e.amount), 0.00) from Expense e where e.hostel.hostelId = :hostelId and e.category = :category and e.expenseDate between :fromDate and :toDate")
+    BigDecimal sumHostelExpensesByCategory(@Param("hostelId") Long hostelId,
+                                           @Param("category") String category,
+                                           @Param("fromDate") LocalDate fromDate,
+                                           @Param("toDate") LocalDate toDate);
 }

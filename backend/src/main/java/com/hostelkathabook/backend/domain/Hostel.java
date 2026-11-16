@@ -38,8 +38,26 @@ public class Hostel {
     @Column(length = 100)
     private String city;
 
+    @Column(name = "address_line_2", length = 255)
+    private String addressLine2;
+
+    @Column(length = 20)
+    private String pincode;
+
+    @Column(length = 100)
+    private String state;
+
+    @Column(length = 100)
+    private String country;
+
+    @Column(name = "location_url", length = 500)
+    private String locationUrl;
+
     @Column(name = "image_url", length = 500)
     private String imageUrl;
+
+    @Column(name = "elevation_design", nullable = false, length = 30)
+    private String elevationDesign = "courtyard";
 
     @Column(name = "monthly_food_expense", nullable = false, precision = 12, scale = 2)
     private BigDecimal monthlyFoodExpense = BigDecimal.ZERO;
@@ -72,8 +90,20 @@ public class Hostel {
     public void setAddressLine(String addressLine) { this.addressLine = addressLine; }
     public String getCity() { return city; }
     public void setCity(String city) { this.city = city; }
+    public String getAddressLine2() { return addressLine2; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public String getPincode() { return pincode; }
+    public void setPincode(String pincode) { this.pincode = pincode; }
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
+    public String getCountry() { return country; }
+    public void setCountry(String country) { this.country = country; }
+    public String getLocationUrl() { return locationUrl; }
+    public void setLocationUrl(String locationUrl) { this.locationUrl = locationUrl; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getElevationDesign() { return elevationDesign; }
+    public void setElevationDesign(String elevationDesign) { this.elevationDesign = elevationDesign; }
     public BigDecimal getMonthlyFoodExpense() { return monthlyFoodExpense; }
     public void setMonthlyFoodExpense(BigDecimal monthlyFoodExpense) { this.monthlyFoodExpense = monthlyFoodExpense; }
     public HostelStatus getStatus() { return status; }

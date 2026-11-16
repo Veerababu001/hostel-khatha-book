@@ -18,6 +18,9 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     @Query("select b from Bed b where b.room.hostel.hostelId = :hostelId and b.room.hostel.owner.ownerId = :ownerId")
     List<Bed> findAllOwnedByHostel(@Param("hostelId") Long hostelId, @Param("ownerId") Long ownerId);
 
+    @Query("select b from Bed b where b.room.hostel.hostelId = :hostelId")
+    List<Bed> findAllByHostel(@Param("hostelId") Long hostelId);
+
     long countByRoom_RoomId(Long roomId);
     boolean existsByRoom_RoomIdAndBedNumberIgnoreCase(Long roomId, String bedNumber);
 }

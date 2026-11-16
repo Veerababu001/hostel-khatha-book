@@ -88,7 +88,8 @@ class HostelControllerTest {
     @DisplayName("GET /api/v1/hostels with valid Bearer token should return 200 OK")
     void listHostels_WithValidJwt_ReturnsOk() throws Exception {
         when(hostelService.list(1L)).thenReturn(List.of(
-                new Responses.HostelView(10L, "Sunshine Hostel", "Downtown", null, "City", null, BigDecimal.valueOf(5000), HostelStatus.ACTIVE)
+                new Responses.HostelView(10L, "Sunshine Hostel", "Downtown", null, "City", null,
+                        null, null, null, null, null, BigDecimal.valueOf(5000), HostelStatus.ACTIVE, "courtyard")
         ));
 
         mockMvc.perform(get("/api/v1/hostels")

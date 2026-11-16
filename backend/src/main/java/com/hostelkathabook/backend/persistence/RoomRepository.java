@@ -20,4 +20,7 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     @Query("select coalesce(sum(r.monthlyRoomExpense), 0.00) from Room r where r.hostel.hostelId = :hostelId and r.hostel.owner.ownerId = :ownerId")
     BigDecimal sumRecurringRoomExpenses(@Param("hostelId") Long hostelId, @Param("ownerId") Long ownerId);
+
+    @Query("select coalesce(sum(r.monthlyRoomExpense), 0.00) from Room r where r.hostel.hostelId = :hostelId")
+    BigDecimal sumHostelRecurringRoomExpenses(@Param("hostelId") Long hostelId);
 }
