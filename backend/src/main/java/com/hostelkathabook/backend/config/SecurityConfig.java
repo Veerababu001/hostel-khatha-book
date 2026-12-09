@@ -1,6 +1,7 @@
 package com.hostelkathabook.backend.config;
 
 import com.hostelkathabook.backend.persistence.OwnerRepository;
+import com.hostelkathabook.backend.security.AuthRateLimitFilter;
 import com.hostelkathabook.backend.security.OwnerPrincipal;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,12 +24,16 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -64,8 +69,20 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                            DaoAuthenticationProvider ownerAuthenticationProvider) throws Exception {
+                                            DaoAuthenticationProvider ownerAuthenticationProvider,
+                                            @Value("${app.security.rate-limit.login-attempts:10}") int loginAttempts,
+                                            @Value("${app.security.rate-limit.signup-attempts:5}") int signupAttempts,
+                                            @Value("${app.security.rate-limit.password-attempts:5}") int passwordAttempts,
+                                            @Value("${app.security.rate-limit.window:PT15M}") Duration rateLimitWindow) throws Exception {
         http
+                // Not registered as a bean, so it runs once inside this chain (after CORS, so a
+                // 429 still reaches the browser with CORS headers) and not again as a servlet filter.
+                .addFilterAfter(new AuthRateLimitFilter(loginAttempts, signupAttempts, passwordAttempts,
+                        rateLimitWindow, Clock.systemUTC()), CorsFilter.class)
+                .headers(headers -> headers
+                        // The API only returns JSON: it never needs to load scripts or be framed.
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
