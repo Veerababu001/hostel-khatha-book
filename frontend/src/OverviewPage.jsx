@@ -6,17 +6,6 @@ import './OverviewPage.css';
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
 const compactMoney = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(Number(value || 0));
-const asRows = (value) => {
-  if (Array.isArray(value)) return value;
-  for (const key of ['data', 'items', 'content', 'results', 'turnovers', 'historicalTurnovers']) {
-    if (Array.isArray(value?.[key])) return value[key];
-  }
-  return value && typeof value === 'object' && (value.year != null || value.turnoverYear != null)
-    ? [value]
-    : [];
-};
-const historyYear = (entry) => Number(entry?.year ?? entry?.turnoverYear ?? entry?.turnover_year);
-const historyAmount = (entry) => Number(entry?.amount ?? entry?.turnoverAmount ?? entry?.turnover_amount ?? 0);
 const summaryTurnover = (summary) => {
   const value = summary?.collectedIncome ?? summary?.totalCollected ?? summary?.totalIncome ?? summary?.turnover
     ?? summary?.data?.collectedIncome ?? summary?.data?.totalCollected ?? summary?.data?.totalIncome ?? summary?.data?.turnover;
@@ -35,6 +24,17 @@ const recentMonths = () => Array.from({ length: 60 }, (_, index) => {
 });
 const shortDate = (value, includeYear = false) => dateOf(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(includeYear ? { year: '2-digit' } : {}), timeZone: 'UTC' });
 
+// The API has no hostel opening date, so a hostel is treated as operating from its first
+// admission. A hostel without admissions is treated as new this month. Recurring food and
+// room costs are only counted from that date, never for years before the hostel existed.
+function hostelStartDate(hostelId, admissions) {
+  const joiningDates = admissions
+    .filter((admission) => String(admission.hostelId) === String(hostelId) && admission.status !== 'CANCELLED' && admission.joiningDate)
+    .map((admission) => admission.joiningDate)
+    .sort();
+  return joiningDates[0] || `${currentMonth()}-01`;
+}
+
 function recurringForRange(amount, from, to) {
   if (from > to) return 0;
   let value = 0;
@@ -46,26 +46,31 @@ function recurringForRange(amount, from, to) {
   return value;
 }
 
+function yearBuckets(firstYear) {
+  const today = localToday();
+  const currentYear = Number(today.slice(0, 4));
+  return Array.from({ length: currentYear - firstYear + 1 }, (_, index) => {
+    const year = firstYear + index;
+    const end = `${year}-12-31`;
+    // The current year runs only to today, so no future days are counted.
+    const bucketEnd = end > today ? today : end;
+    return { key: String(year), from: `${year}-01-01`, to: bucketEnd, label: String(year), fullLabel: bucketEnd === end ? String(year) : `${year} (to date)` };
+  });
+}
+
+function monthBucketsBetween(from, to) {
+  const buckets = [];
+  for (let start = `${from.slice(0, 7)}-01`; start <= to; start = addDays(monthEnd(start), 1)) {
+    const bucketStart = start < from ? from : start;
+    const bucketEnd = monthEnd(start) > to ? to : monthEnd(start);
+    buckets.push({ key: bucketStart, from: bucketStart, to: bucketEnd, label: dateOf(start).toLocaleDateString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' }), fullLabel: `${shortDate(bucketStart)} – ${shortDate(bucketEnd, true)}` });
+  }
+  return buckets;
+}
+
 function makeBuckets(mode, from, to, month) {
-  if (mode === 'turnoverHistory') {
-    const currentYear = Number(localToday().slice(0, 4));
-    const firstYear = Math.max(2010, currentYear - 5);
-    return Array.from({ length: currentYear - firstYear + 1 }, (_, index) => {
-      const year = firstYear + index;
-      const start = `${year}-01-01`;
-      const end = `${year}-12-31`;
-      return { key: String(year), from: start, to: end, label: String(year), fullLabel: String(year) };
-    });
-  }
-  if (mode === 'allTime') {
-    const currentYear = Number(localToday().slice(0, 4));
-    return Array.from({ length: currentYear - 2010 + 1 }, (_, index) => {
-      const year = 2010 + index;
-      const start = `${year}-01-01`;
-      const end = `${year}-12-31`;
-      return { key: String(year), from: start, to: end, label: String(year), fullLabel: String(year) };
-    });
-  }
+  if (mode === 'turnoverHistory') return yearBuckets(Math.max(2010, Number(localToday().slice(0, 4)) - 5));
+  if (mode === 'allTime') return yearBuckets(2010);
   if (mode === 'month') {
     const start = `${month}-01`;
     const end = monthEnd(start);
@@ -83,7 +88,10 @@ function makeBuckets(mode, from, to, month) {
   }
   if (from > to) return [];
   const days = Math.floor((dateOf(to) - dateOf(from)) / 86400000) + 1;
-  const step = mode === 'week' && days > 14 ? 7 : 1;
+  // Each bucket is one API request per hostel, so long ranges are grouped:
+  // up to 14 days by day, up to about 3 months by week, longer ranges by month.
+  if (days > 92) return monthBucketsBetween(from, to);
+  const step = days > 14 ? 7 : 1;
   const buckets = [];
   for (let cursor = from, index = 0; cursor <= to; cursor = addDays(cursor, step), index += 1) {
     const end = addDays(cursor, step - 1) > to ? to : addDays(cursor, step - 1);
@@ -100,7 +108,8 @@ function MetricChart({ rows, metric, category }) {
   const hasValues = values.some((value) => Math.abs(Number(value)) > 0);
   const maxAbs = Math.max(1, ...values.map((value) => Math.abs(value)));
   const min = isProfit ? Math.min(0, ...values) : 0;
-  const max = isPercent ? 100 : isProfit ? Math.max(1, ...values) : maxAbs;
+  // For profit, the scale tops out at zero when every period is a loss.
+  const max = isPercent ? 100 : isProfit ? Math.max(0, ...values) : maxAbs;
   const base = plot.bottom - ((0 - min) / (max - min || 1)) * (plot.bottom - plot.top);
   const slot = (plot.right - plot.left) / Math.max(rows.length, 1);
   const barWidth = Math.min(42, slot * 0.48);
@@ -165,14 +174,17 @@ export default function OverviewPage({ hostels, admissions }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [turnoverHostelId, setTurnoverHostelId] = useState('all');
-  const [turnoverHostelData, setTurnoverHostelData] = useState([]);
-  const [turnoverHistoryError, setTurnoverHistoryError] = useState('');
   const [peerBenchmark, setPeerBenchmark] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const periodBuckets = useMemo(() => makeBuckets(period, from, to, selectedMonth), [period, from, to, selectedMonth]);
   const monthOptions = useMemo(recentMonths, []);
   const buckets = periodBuckets;
   const invalidRange = (period === 'week' || period === 'dateRange') && from > to;
-  const turnoverHostels = turnoverHostelData.filter((entry) => entry.total > 0);
+  // Hostels with collected turnover in the loaded years, for the turnover hostel filter.
+  // Memoized so effects that depend on it do not re-run (and re-request) on every render.
+  const turnoverHostels = useMemo(() => (metric !== 'turnover' ? [] : hostelRows
+    .map((entry) => ({ hostelId: String(entry.hostelId), hostelName: entry.hostelName, total: entry.rows.reduce((sum, row) => sum + row.turnover, 0) }))
+    .filter((entry) => entry.total > 0)), [hostelRows, metric]);
   const rows = useMemo(() => {
     const source = metric === 'turnover' && turnoverHostelId !== 'all'
       ? hostelRows.filter((entry) => String(entry.hostelId) === turnoverHostelId)
@@ -228,86 +240,43 @@ export default function OverviewPage({ hostels, admissions }) {
   }, [hostelRows, turnoverHostels, turnoverHostelId, buckets, metric, category]);
 
   useEffect(() => {
-    let current = true;
-    setTurnoverHistoryError('');
-    if (!hostels.length) { setTurnoverHostelData([]); return () => { current = false; }; }
-    Promise.all(hostels.map(async (hostel) => {
-      const [summary, history] = await Promise.all([
-        api(`/hostels/${hostel.hostelId}/financial-summary?from=2010-01-01&to=${localToday()}`),
-        api(`/hostels/${hostel.hostelId}/historical-turnover`).then(asRows).catch((caught) => {
-          if (current) setTurnoverHistoryError(caught instanceof Error ? caught.message : 'Saved turnover could not be loaded.');
-          return [];
-        }),
-      ]);
-      const savedTurnover = history.reduce((sum, entry) => sum + historyAmount(entry), 0);
-      const hostelAdmissions = admissions.filter((admission) => String(admission.hostelId) === String(hostel.hostelId) && admission.status !== 'CANCELLED');
-      const admissionTurnover = hostelAdmissions.reduce((sum, admission) => {
-        const stayStart = admission.joiningDate > '2010-01-01' ? admission.joiningDate : '2010-01-01';
-        const stayEnd = admission.actualVacatingDate && admission.actualVacatingDate < localToday() ? admission.actualVacatingDate : localToday();
-        const advance = (admission.joiningDate >= '2010-01-01' && admission.joiningDate <= localToday()) ? Number(admission.advanceAmount || 0) : 0;
-        const fee = stayStart <= stayEnd ? recurringForRange(admission.monthlyFee, stayStart, stayEnd) : 0;
-        return sum + advance + fee;
-      }, 0);
-      return { hostelId: String(hostel.hostelId), hostelName: hostel.hostelName, total: Math.max(summaryTurnover(summary), savedTurnover, Math.round(admissionTurnover)) };
-    })).then((result) => { if (current) setTurnoverHostelData(result); })
-      .catch(() => { if (current) setTurnoverHostelData([]); });
-    return () => { current = false; };
-  }, [hostels, admissions]);
-
-  useEffect(() => {
+    if (metric !== 'turnover' || loading) return;
     if (turnoverHostelId !== 'all' && !turnoverHostels.some((item) => item.hostelId === turnoverHostelId)) {
       setTurnoverHostelId('all');
     }
-  }, [turnoverHostels, turnoverHostelId]);
+  }, [metric, loading, turnoverHostels, turnoverHostelId]);
 
   useEffect(() => {
     let current = true;
     if (invalidRange) { setHostelRows([]); setError('Choose an end date that is on or after the start date.'); setLoading(false); return () => { current = false; }; }
     if (!hostels.length) { setHostelRows([]); setLoading(false); setError(''); return () => { current = false; }; }
     setLoading(true); setError('');
+    const today = localToday();
     Promise.all(hostels.map(async (hostel) => {
-      const historyRequest = period === 'turnoverHistory' || period === 'allTime'
-        ? api(`/hostels/${hostel.hostelId}/historical-turnover`).then(asRows).catch((caught) => {
-          if (current) setTurnoverHistoryError(caught instanceof Error ? caught.message : 'Saved turnover could not be loaded.');
-          return [];
-        })
-        : Promise.resolve([]);
-      const [occupancy, history] = await Promise.all([
-        api(`/hostels/${hostel.hostelId}/occupancy`),
-        historyRequest,
-      ]);
-      const historicalByYear = new Map(history.map((entry) => [String(historyYear(entry)), historyAmount(entry)])
-        .filter(([year, amount]) => /^\d{4}$/.test(year) && Number.isFinite(amount)));
-      const monthlyRows = await Promise.all(buckets.map(async (bucket) => {
+      const occupancy = await api(`/hostels/${hostel.hostelId}/occupancy`);
+      const startDate = hostelStartDate(hostel.hostelId, admissions);
+      const hostelAdmissions = admissions.filter((admission) => String(admission.hostelId) === String(hostel.hostelId) && admission.status !== 'CANCELLED');
+      const totalBeds = Number(occupancy.totalBeds || 0);
+      const rows = await Promise.all(buckets.map(async (bucket) => {
         const summary = await api(`/hostels/${hostel.hostelId}/financial-summary?from=${bucket.from}&to=${bucket.to}`);
         const categories = {};
         for (const expense of summary.expenses || []) categories[expense.category || 'Uncategorized'] = (categories[expense.category || 'Uncategorized'] || 0) + Number(expense.amount || 0);
-        const recurring = recurringForRange(summary.monthlyRecurringExpenses, bucket.from, bucket.to);
+        const recurring = recurringForRange(summary.monthlyRecurringExpenses, bucket.from > startDate ? bucket.from : startDate, bucket.to);
         if (recurring) categories['Recurring hostel and room costs'] = (categories['Recurring hostel and room costs'] || 0) + recurring;
-        const summarizedTurnover = summaryTurnover(summary);
-        const savedTurnover = historicalByYear.get(bucket.key) || 0;
-        const hostelAdmissions = admissions.filter((admission) => String(admission.hostelId) === String(hostel.hostelId) && admission.status !== 'CANCELLED');
-        const admissionTurnover = hostelAdmissions.reduce((sum, admission) => {
-          const stayStart = admission.joiningDate > bucket.from ? admission.joiningDate : bucket.from;
-          const stayEnd = admission.actualVacatingDate && admission.actualVacatingDate < bucket.to ? admission.actualVacatingDate : bucket.to;
-          const advance = (admission.joiningDate >= bucket.from && admission.joiningDate <= bucket.to) ? Number(admission.advanceAmount || 0) : 0;
-          const fee = stayStart <= stayEnd ? recurringForRange(admission.monthlyFee, stayStart, stayEnd) : 0;
-          return sum + advance + fee;
-        }, 0);
-        const turnover = Math.max(summarizedTurnover, savedTurnover, Math.round(admissionTurnover));
-        return { bucket, turnover, expenses: Number(summary.recordedExpenses || 0) + recurring, outstanding: Number(summary.outstandingBalance || 0), categories };
+        // Turnover is money actually collected. The API already includes payment receipts and
+        // saved past-year totals for years the period fully covers; nothing is estimated here.
+        const turnover = summaryTurnover(summary);
+        const expenses = Number(summary.recordedExpenses || 0) + recurring;
+        // A period that reaches today uses the live bed status; past periods are estimated
+        // from stay dates against today's bed capacity.
+        const occupiedBeds = bucket.to >= today
+          ? Number(occupancy.occupiedBeds || 0)
+          : Math.min(totalBeds, hostelAdmissions.filter((admission) => admission.joiningDate <= bucket.to
+            && (!admission.actualVacatingDate || admission.actualVacatingDate >= bucket.to)).length);
+        return { ...bucket, turnover, expenses, profit: turnover - expenses, outstanding: Number(summary.outstandingBalance || 0), categories, totalBeds, occupiedBeds, occupancyPercent: totalBeds ? Math.round((occupiedBeds / totalBeds) * 100) : 0 };
       }));
-      const rows = monthlyRows.map(({ bucket, turnover, expenses, outstanding, categories }) => {
-        const stays = admissions.filter((admission) => String(admission.hostelId) === String(hostel.hostelId)
-          && admission.status !== 'CANCELLED'
-          && admission.joiningDate <= bucket.to
-          && (!admission.actualVacatingDate || admission.actualVacatingDate >= bucket.to));
-        const occupiedBeds = Math.min(Number(occupancy.totalBeds || 0), stays.length);
-        const totalBeds = Number(occupancy.totalBeds || 0);
-        return { ...bucket, turnover, expenses, profit: turnover - expenses, outstanding, categories, totalBeds, occupiedBeds, occupancyPercent: totalBeds ? Math.round((occupiedBeds / totalBeds) * 100) : 0 };
-      });
       return { hostelId: hostel.hostelId, hostelName: hostel.hostelName, rows };
-    })).then((result) => { if (current) setHostelRows(result); })
+    })).then((result) => { if (current) { setHostelRows(result); setUpdatedAt(new Date()); } })
       .catch((caught) => { if (current) { setError(caught instanceof Error ? caught.message : 'Could not load the overview.'); setHostelRows([]); } })
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
@@ -323,12 +292,13 @@ export default function OverviewPage({ hostels, admissions }) {
       .then((summaries) => {
         if (!current) return;
         const categories = {};
-        summaries.forEach((summary) => {
+        summaries.forEach((summary, index) => {
           (summary.expenses || []).forEach((expense) => {
             const name = expense.category || 'Uncategorized';
             categories[name] = (categories[name] || 0) + Number(expense.amount || 0);
           });
-          const recurring = recurringForRange(summary.monthlyRecurringExpenses, bucket.from, bucket.to);
+          const startDate = hostelStartDate(hostels[index].hostelId, admissions);
+          const recurring = recurringForRange(summary.monthlyRecurringExpenses, bucket.from > startDate ? bucket.from : startDate, bucket.to);
           if (recurring) categories['Recurring hostel and room costs'] = (categories['Recurring hostel and room costs'] || 0) + recurring;
         });
         setExpenseCategories(categories);
@@ -341,7 +311,7 @@ export default function OverviewPage({ hostels, admissions }) {
       })
       .finally(() => { if (current) setExpenseChartLoading(false); });
     return () => { current = false; };
-  }, [hostels, expenseMonth]);
+  }, [hostels, admissions, expenseMonth]);
 
   useEffect(() => {
     let current = true;
@@ -416,7 +386,7 @@ export default function OverviewPage({ hostels, admissions }) {
   }
 
   return <section className="overview-page">
-    <header className="overview-page-header"><div><span className="overview-kicker"><Sparkles size={13} /> OWNER OVERVIEW</span><h1>Your portfolio, in motion.</h1><p>A clear view of collections, operating costs and bed use across your hostels.</p></div><div className="overview-live-pill"><span />LIVE PORTFOLIO</div></header>
+    <header className="overview-page-header"><div><span className="overview-kicker"><Sparkles size={13} /> OWNER OVERVIEW</span><h1>Your portfolio, in motion.</h1><p>A clear view of collections, operating costs and bed use across your hostels.</p></div><div className="overview-live-pill" aria-live="polite"><span />{updatedAt ? `UPDATED ${updatedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase()}` : 'LOADING DATA'}</div></header>
     <section className="overview-controls" aria-label="Overview filters">
       {metric === 'turnover' ? <label><span>Reporting period</span><select value={period} onChange={(event) => selectPeriod(event.target.value)}><option value="turnoverHistory">Recent years</option><option value="allTime">All years since 2010</option></select></label> : <label><span>Reporting period</span><select value={period} onChange={(event) => selectPeriod(event.target.value)}><option value="sixMonths">Last 6 months</option><option value="year">Last 1 year</option><option value="month">Single month</option><option value="allTime">All years</option><option value="week">Week range</option><option value="dateRange">Date range</option></select></label>}
       {metric !== 'turnover' && period === 'month' && <label><span>Month</span><select value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>{monthOptions.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}</select></label>}
@@ -427,17 +397,16 @@ export default function OverviewPage({ hostels, admissions }) {
 
     {(error || invalidRange) && <div className="overview-error" role="alert">{error}</div>}
     <section className="overview-chart-panel" aria-busy={loading}>
-      <div className="overview-chart-header"><div><span className="overview-kicker"><ChartNoAxesCombined size={14} /> PERFORMANCE TREND</span><h2>{chartTitle}</h2><p>{period === 'turnoverHistory' ? 'Annual turnover for the last five completed years and the current year.' : period === 'allTime' ? 'Annual totals across all recorded years since 2010.' : period === 'sixMonths' ? 'Your last six months, month by month.' : period === 'year' ? 'Your last twelve months, month by month.' : period === 'month' ? 'Results for the selected month.' : period === 'week' ? 'Daily progress for the dates you selected.' : 'Results grouped to fit your selected date range.'}</p></div><div className="overview-chart-total"><span>{metric === 'occupancy' ? 'LATEST OCCUPANCY' : period === 'turnoverHistory' ? 'RECENT YEARS' : period === 'allTime' ? 'ALL YEARS' : 'SELECTED PERIOD'}</span><strong>{metric === 'occupancy' ? `${currentOccupancy}%` : money(chartTotal)}</strong></div></div>
-      {!loading && metric === 'turnover' && !rows.some((row) => row.turnover > 0) && turnoverHistoryError && <div className="overview-error" role="alert">Saved turnover couldn’t be loaded: {turnoverHistoryError}</div>}
+      <div className="overview-chart-header"><div><span className="overview-kicker"><ChartNoAxesCombined size={14} /> PERFORMANCE TREND</span><h2>{chartTitle}</h2><p>{period === 'turnoverHistory' ? 'Money collected each year: the last five completed years and the current year to date.' : period === 'allTime' ? 'Yearly totals for every year since 2010, with the current year to date.' : period === 'sixMonths' ? 'Your last six months, month by month.' : period === 'year' ? 'Your last twelve months, month by month.' : period === 'month' ? 'Results for the selected month.' : period === 'week' ? 'Daily progress for the dates you selected.' : 'Results grouped to fit your selected date range.'}</p></div><div className="overview-chart-total"><span>{metric === 'occupancy' ? 'LATEST OCCUPANCY' : period === 'turnoverHistory' ? 'RECENT YEARS' : period === 'allTime' ? 'ALL YEARS' : 'SELECTED PERIOD'}</span><strong>{metric === 'occupancy' ? `${currentOccupancy}%` : money(chartTotal)}</strong></div></div>
       {loading ? <div className="overview-chart-loading" role="status"><span className="spinner spinner-small" />Building your overview…</div> : error ? <div className="overview-chart-empty">The overview could not be loaded. Refresh and try again.</div> : hostels.length ? <MetricChart key={[metric, category, period, selectedMonth, from, to].join(':')} rows={rows} metric={metric} category={category} /> : <div className="overview-chart-empty">Add a hostel to see your portfolio overview.</div>}
-      {metric === 'occupancy' && <p className="overview-chart-note"><BedDouble size={14} />Occupancy is estimated from stay dates at each period end against current bed capacity.</p>}
+      {metric === 'occupancy' && <p className="overview-chart-note"><BedDouble size={14} />The current period uses live bed status. Earlier periods are estimated from stay dates against today's bed capacity.</p>}
     </section>
 
     <section className="overview-kpi-grid" aria-label="Portfolio totals">
-      <article className="overview-kpi turnover"><span><Wallet size={16} />TURNOVER</span><strong>{money(totals.turnover)}</strong><small>{metric === 'turnover' ? 'Collected since 2010' : 'Collected in this period'}</small></article>
-      <article className="overview-kpi expenses"><span><CircleDollarSign size={16} />EXPENSES</span><strong>{money(totals.expenses)}</strong><small>{metric === 'turnover' ? 'Recorded and recurring costs since 2010' : 'Recorded and recurring costs'}</small></article>
-      <article className={`overview-kpi profit ${totals.profit >= 0 ? 'positive' : 'negative'}`}><span>{totals.profit >= 0 ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}NET PROFIT</span><strong>{money(totals.profit)}</strong><small>{metric === 'turnover' ? 'Turnover after expenses since 2010' : 'Turnover after expenses'}</small></article>
-      <article className="overview-kpi occupancy"><span><BedDouble size={16} />BED OCCUPANCY</span><strong>{currentOccupancy}%</strong><small>Latest reporting period</small></article>
+      <article className="overview-kpi turnover"><span><Wallet size={16} />TURNOVER</span><strong>{money(totals.turnover)}</strong><small>{period === 'turnoverHistory' || period === 'allTime' ? 'Collected in the years shown' : 'Collected in this period'}</small></article>
+      <article className="overview-kpi expenses"><span><CircleDollarSign size={16} />EXPENSES</span><strong>{money(totals.expenses)}</strong><small>{period === 'turnoverHistory' || period === 'allTime' ? 'Recorded and recurring costs in the years shown' : 'Recorded and recurring costs'}</small></article>
+      <article className={`overview-kpi profit ${totals.profit >= 0 ? 'positive' : 'negative'}`}><span>{totals.profit >= 0 ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}NET PROFIT</span><strong>{money(totals.profit)}</strong><small>{period === 'turnoverHistory' || period === 'allTime' ? 'Turnover after expenses in the years shown' : 'Turnover after expenses'}</small></article>
+      <article className="overview-kpi occupancy"><span><BedDouble size={16} />BED OCCUPANCY</span><strong>{currentOccupancy}%</strong><small>{rows.at(-1)?.to >= localToday() ? 'Live bed status today' : 'At the end of the latest period'}</small></article>
     </section>
 
     <ExpenseCategoryChart categories={expenseCategories} month={expenseMonth} monthOptions={monthOptions} onMonthChange={setExpenseMonth} loading={expenseChartLoading} error={expenseChartError} />
@@ -452,7 +421,7 @@ export default function OverviewPage({ hostels, admissions }) {
       </div>}
       {!peerBenchmark && <p className="overview-benchmark-note">City comparisons appear when other active hostels in the same city have benchmark data.</p>}
     </section>}
-    <footer className="overview-footnote"><CalendarRange size={14} />Recurring food and room costs are apportioned across the days in each period.</footer>
+    <footer className="overview-footnote"><CalendarRange size={14} />Recurring food and room costs are apportioned across the days in each period, starting from each hostel's first admission.</footer>
   </section>;
 }
 

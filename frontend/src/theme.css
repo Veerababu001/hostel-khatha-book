@@ -1,0 +1,489 @@
+/*
+ * Hostel Katha Book design system: final visual layer.
+ *
+ * Loaded after every other stylesheet (last import in main.jsx). It does not change layout
+ * logic or behaviour; it gives every page the same surfaces, type scale, colours, borders,
+ * focus states and readable minimum text sizes, in both light and dark themes.
+ *
+ * Selectors are prefixed with html[data-theme] so they match the specificity of the older
+ * per-theme rules and win by load order. App.jsx always sets data-theme on <html>.
+ */
+
+/* 1. Tokens ---------------------------------------------------------------------------- */
+:root,
+html[data-theme='light'] {
+  --hkb-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --hkb-font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+
+  --hkb-bg: #f4f5f9;
+  --hkb-surface: #ffffff;
+  --hkb-surface-2: #f8f9fc;
+  --hkb-surface-3: #f0f2f7;
+  --hkb-border: #e3e6ee;
+  --hkb-border-strong: #d3d8e3;
+  --hkb-text: #131a2b;
+  --hkb-text-2: #465064;
+  --hkb-text-3: #646d80;
+
+  --hkb-accent: #5b3a9a;
+  --hkb-accent-strong: #472b7c;
+  --hkb-accent-text: #5b3a9a;
+  --hkb-accent-soft: #f0ebf8;
+  --hkb-accent-ring: #7c5cc44d;
+  --hkb-gold: #f2b640;
+
+  --hkb-success: #1d7a54;
+  --hkb-success-soft: #e6f5ee;
+  --hkb-warning: #92570a;
+  --hkb-warning-soft: #fff2d9;
+  --hkb-danger: #b13649;
+  --hkb-danger-soft: #fdecee;
+  --hkb-neutral-soft: #eef0f4;
+
+  --hkb-radius: 14px;
+  --hkb-radius-sm: 10px;
+  --hkb-radius-xs: 8px;
+  --hkb-shadow-sm: 0 1px 2px #1018280d;
+  --hkb-shadow: 0 1px 2px #1018280a, 0 6px 20px #1018280d;
+  --hkb-shadow-hover: 0 2px 4px #1018280d, 0 14px 32px #10182817;
+  --hkb-shadow-lg: 0 24px 64px #1018282e;
+}
+
+html[data-theme='dark'] {
+  --hkb-bg: #0b0f1b;
+  --hkb-surface: #141a29;
+  --hkb-surface-2: #10151f;
+  --hkb-surface-3: #1b2234;
+  --hkb-border: #252c40;
+  --hkb-border-strong: #333b54;
+  --hkb-text: #eef0f7;
+  --hkb-text-2: #c4c9d7;
+  --hkb-text-3: #979eb3;
+
+  --hkb-accent: #7a58c9;
+  --hkb-accent-strong: #6a49b8;
+  --hkb-accent-text: #c3abf6;
+  --hkb-accent-soft: #8f6fe01f;
+  --hkb-accent-ring: #a98be866;
+
+  --hkb-success: #63d3a1;
+  --hkb-success-soft: #63d3a11a;
+  --hkb-warning: #f1c26b;
+  --hkb-warning-soft: #f1c26b1a;
+  --hkb-danger: #f2909b;
+  --hkb-danger-soft: #f2909b1a;
+  --hkb-neutral-soft: #ffffff0f;
+
+  --hkb-shadow-sm: 0 1px 2px #0000002e;
+  --hkb-shadow: 0 1px 2px #00000033, 0 8px 24px #00000026;
+  --hkb-shadow-hover: 0 2px 4px #00000040, 0 16px 36px #00000040;
+  --hkb-shadow-lg: 0 28px 80px #00000080;
+}
+
+/* 2. Base ------------------------------------------------------------------------------ */
+html[data-theme] {
+  font-family: var(--hkb-font);
+  background: var(--hkb-bg);
+  color: var(--hkb-text);
+}
+html[data-theme] body {
+  font-family: var(--hkb-font);
+  background: var(--hkb-bg);
+  color: var(--hkb-text);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme] :is(h1, h2, h3) {
+  font-family: var(--hkb-font-display);
+  letter-spacing: -0.02em;
+}
+html[data-theme] :focus-visible {
+  outline: 2px solid var(--hkb-accent-text);
+  outline-offset: 2px;
+}
+html[data-theme] ::selection { background: var(--hkb-accent-ring); }
+html[data-theme] .muted { color: var(--hkb-text-3); }
+html[data-theme] .eyebrow {
+  color: var(--hkb-accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Quiet scrollbars that follow the theme. */
+html[data-theme] * { scrollbar-width: thin; scrollbar-color: var(--hkb-border-strong) transparent; }
+
+/* 3. App shell ------------------------------------------------------------------------- */
+html[data-theme] .app-shell,
+html[data-theme] .main-area {
+  background: var(--hkb-bg);
+  color: var(--hkb-text);
+}
+html[data-theme] .main-area {
+  background:
+    radial-gradient(ellipse 60% 320px at 85% 0%, var(--hkb-accent-soft), transparent 70%),
+    var(--hkb-bg);
+}
+
+/* The sidebar keeps its deep navy brand colour in both themes. */
+html[data-theme] .sidebar {
+  background: linear-gradient(180deg, #121a2e 0%, #0f1627 60%, #0c1220 100%);
+  border-right: 1px solid #ffffff10;
+  box-shadow: none;
+}
+html[data-theme] .sidebar-brand { color: #f5f6fb; font-weight: 650; font-size: 15px; }
+html[data-theme] .nav-caption { color: #8a95ab; font-size: 10px; letter-spacing: 0.12em; }
+html[data-theme] .nav-link {
+  color: #c2c9d8;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: var(--hkb-radius-sm);
+}
+html[data-theme] .nav-link:hover { background: #ffffff0d; color: #fff; transform: none; }
+html[data-theme] .nav-link.active {
+  background: #ffffff12;
+  border-color: #ffffff14;
+  color: #fff;
+  font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--hkb-gold);
+}
+html[data-theme] .profile-copy b { font-size: 12px; }
+html[data-theme] .profile-copy small { font-size: 11px; }
+
+html[data-theme] .topbar {
+  background: color-mix(in srgb, var(--hkb-surface) 86%, transparent);
+  border-bottom: 1px solid var(--hkb-border);
+  box-shadow: none;
+}
+html[data-theme] .breadcrumb { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] .breadcrumb b { color: var(--hkb-text); font-weight: 650; }
+html[data-theme] .today-label { color: var(--hkb-text-3); font-size: 12px; }
+
+/* 4. Page headings --------------------------------------------------------------------- */
+html[data-theme] :is(.page-heading, .expenses-page-heading) h1,
+html[data-theme] .overview-page-header h1 {
+  color: var(--hkb-text);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+html[data-theme] .page-heading h1,
+html[data-theme] .expenses-page-heading h1 { font-size: clamp(26px, 2.6vw, 32px); line-height: 1.15; }
+html[data-theme] :is(.page-heading, .expenses-page-heading) .eyebrow,
+html[data-theme] .overview-kicker { color: var(--hkb-accent-text); }
+html[data-theme] :is(.expenses-page-heading p, .overview-page-header p) { color: var(--hkb-text-3); font-size: 14px; }
+
+/* 5. Surfaces: every card, panel and toolbar shares one look -------------------------- */
+html[data-theme] :is(
+  .panel, .stat-card, .hostel-tile, .room-plan-card, .owner-settings-card,
+  .recent-expenses-panel, .expense-ledger-panel, .floor-selection-prompt,
+  .overview-controls, .overview-chart-panel, .overview-category-panel, .overview-kpi, .overview-insights,
+  .report-primary-card, .net-card, .turnover-card, .cost-card,
+  .setup-add-card, .setup-review-card, .setup-record-card, .settings-elevation-card
+) {
+  background: var(--hkb-surface);
+  border: 1px solid var(--hkb-border);
+  border-radius: var(--hkb-radius);
+  box-shadow: var(--hkb-shadow);
+  color: var(--hkb-text);
+}
+html[data-theme] .owner-settings-page .owner-settings-card { background: var(--hkb-surface); border-color: var(--hkb-border); color: var(--hkb-text); }
+html[data-theme] .room-plan-card { box-shadow: var(--hkb-shadow-sm); border-radius: var(--hkb-radius-sm); }
+
+/* Inset areas inside cards: toolbars, summaries and empty hints. */
+html[data-theme] :is(
+  .due-date-toolbar, .expense-filter-toolbar, .settings-filter-toolbar,
+  .no-recent-expenses, .billing-head, .payment-entry, .dialog-balance, .expense-hostel-name
+) {
+  background: var(--hkb-surface-2);
+  border-color: var(--hkb-border);
+  color: var(--hkb-text-2);
+}
+html[data-theme] .due-date-toolbar { background: var(--hkb-surface); box-shadow: var(--hkb-shadow-sm); border-radius: var(--hkb-radius); }
+html[data-theme] .due-date-toolbar label { color: var(--hkb-text-2); font-size: 13px; }
+
+/* Overdue list: same card, marked with a red edge instead of a tinted background. */
+html[data-theme] .overdue-hostellers-panel {
+  background: var(--hkb-surface);
+  border-color: var(--hkb-border);
+  box-shadow: inset 3px 0 0 var(--hkb-danger), var(--hkb-shadow);
+}
+html[data-theme] .owner-deactivate-card {
+  background: var(--hkb-surface);
+  border-color: color-mix(in srgb, var(--hkb-danger) 40%, var(--hkb-border));
+  box-shadow: inset 3px 0 0 var(--hkb-danger), var(--hkb-shadow);
+}
+html[data-theme] .owner-deactivate-card h2 { color: var(--hkb-text); }
+html[data-theme] .owner-deactivate-card p { color: var(--hkb-text-3); font-size: 13px; }
+html[data-theme] .owner-deactivate-card .danger-button {
+  background: var(--hkb-surface);
+  border-color: color-mix(in srgb, var(--hkb-danger) 45%, transparent);
+  color: var(--hkb-danger);
+}
+html[data-theme] .owner-deactivate-card .danger-button:hover:not(:disabled) { background: var(--hkb-danger-soft); }
+
+/* Settings: section labels, the nested hostel form, and the theme picker. */
+html[data-theme] .section-kicker { color: var(--hkb-accent-text); font-size: 11px; letter-spacing: 0.1em; }
+html[data-theme] :is(.owner-settings-section-head p, .owner-settings-heading p, .historical-turnover-note) { color: var(--hkb-text-3); font-size: 13px; }
+html[data-theme] :is(.settings-hostel-select, .settings-edit-select, .settings-filter-toolbar label, .settings-floor-name label) > span { color: var(--hkb-text-2); font-size: 12px; }
+html[data-theme] .hostel-settings-form { background: var(--hkb-surface-2); border-color: var(--hkb-border); color: var(--hkb-text); }
+html[data-theme] :is(.settings-theme-options, .settings-design-options) button {
+  background: var(--hkb-surface);
+  border-color: var(--hkb-border-strong);
+  color: var(--hkb-accent-text);
+  border-radius: var(--hkb-radius-sm);
+}
+html[data-theme] :is(.settings-theme-options, .settings-design-options) button:hover { background: var(--hkb-surface-3); }
+html[data-theme] :is(.settings-theme-options, .settings-design-options) button.selected {
+  border-color: var(--hkb-accent-text);
+  box-shadow: inset 0 0 0 1px var(--hkb-accent-text);
+  background: var(--hkb-accent-soft);
+}
+html[data-theme] :is(.settings-theme-options, .settings-design-options) strong { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] :is(.settings-theme-options, .settings-design-options) small { color: var(--hkb-text-3); font-size: 12px; }
+
+/* Card headings and supporting text. */
+html[data-theme] :is(.panel-title h2, .expenses-section-heading h2, .owner-settings-section-head h2, .owner-settings-section-head h3, .hostel-tile h2, .room-plan-head b) {
+  color: var(--hkb-text);
+}
+html[data-theme] :is(.panel-title p, .owner-settings-section-head p, .owner-settings-heading p, .ledger-heading p, .hostel-tile p) {
+  color: var(--hkb-text-3);
+}
+html[data-theme] .panel-title h2 { font-size: 16px; font-weight: 650; }
+html[data-theme] .panel-title p { font-size: 12px; }
+html[data-theme] .expenses-section-heading h2 { font-size: 17px; }
+
+/* Interactive tiles lift slightly on hover. */
+html[data-theme] .hostel-tile { padding: 20px; transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease; }
+html[data-theme] .hostel-tile:hover { box-shadow: var(--hkb-shadow-hover); border-color: var(--hkb-border-strong); transform: translateY(-2px); }
+html[data-theme] .hostel-tile h2 { font-size: 18px; font-weight: 650; }
+html[data-theme] .hostel-tile p { font-size: 13px; }
+html[data-theme] .tile-metrics { border-top-color: var(--hkb-border); color: var(--hkb-text-3); font-size: 12px; }
+
+/* 6. Icon tiles: tinted, never bright white in dark mode ------------------------------- */
+html[data-theme] :is(
+  .stat-icon, .hostel-card-icon, .empty-icon, .recent-expense-icon, .no-recent-expenses > span
+) {
+  background: var(--hkb-accent-soft);
+  color: var(--hkb-accent-text);
+  border-radius: var(--hkb-radius-sm);
+}
+
+/* 7. Stats ------------------------------------------------------------------------------ */
+html[data-theme] .stat-card p { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] .stat-card strong { color: var(--hkb-text); font-variant-numeric: tabular-nums; }
+html[data-theme] .stat-card > span { color: var(--hkb-text-3); font-size: 11px; }
+html[data-theme] .summary-line { border-bottom-color: var(--hkb-border); }
+html[data-theme] .summary-line span { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] .summary-line b { color: var(--hkb-text); font-size: 13px; }
+
+/* 8. Badges and pills ------------------------------------------------------------------ */
+html[data-theme] .badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--hkb-neutral-soft);
+  color: var(--hkb-text-2);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+html[data-theme] :is(.badge-active, .badge-available, .badge-paid) { background: var(--hkb-success-soft); color: var(--hkb-success); }
+html[data-theme] :is(.badge-vacating, .badge-vacating-soon, .badge-partial, .badge-under-maintenance) { background: var(--hkb-warning-soft); color: var(--hkb-warning); }
+html[data-theme] :is(.badge-payment-overdue, .badge-overdue) { background: var(--hkb-danger-soft); color: var(--hkb-danger); }
+html[data-theme] :is(.badge-inactive, .badge-completed, .badge-cancelled) { background: var(--hkb-neutral-soft); color: var(--hkb-text-3); }
+html[data-theme] .due-soon { background: var(--hkb-warning-soft); color: var(--hkb-warning); }
+html[data-theme] .expense-category-pill { background: var(--hkb-accent-soft); color: var(--hkb-accent-text); font-size: 11px; padding: 4px 8px; }
+
+/* 9. Tables ------------------------------------------------------------------------------ */
+html[data-theme] :is(th, .expense-table th) {
+  background: var(--hkb-surface-2);
+  color: var(--hkb-text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--hkb-border);
+}
+html[data-theme] :is(td, .expense-table td) {
+  border-bottom-color: var(--hkb-border);
+  color: var(--hkb-text-2);
+  font-size: 13px;
+}
+html[data-theme] td b { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] .readable-table td b { font-size: 14px; }
+html[data-theme] td small { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] tbody tr { transition: background-color 120ms ease; }
+html[data-theme] tbody tr:hover > td { background: var(--hkb-surface-2); }
+html[data-theme] .expense-table-wrap { border-color: var(--hkb-border); border-radius: var(--hkb-radius-sm); }
+html[data-theme] :is(.expense-description, .expense-amount) { color: var(--hkb-text) !important; }
+html[data-theme] td { font-variant-numeric: tabular-nums; }
+html[data-theme] .row-actions .text-button { font-size: 12px; }
+
+/* 10. Lists ------------------------------------------------------------------------------- */
+html[data-theme] .recent-expense-row { border-top-color: var(--hkb-border); }
+html[data-theme] .recent-expense-copy strong { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] .recent-expense-copy small { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] .recent-expense-row > b { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] :is(.due-notice-row, .billing-cycle-row) { border-color: var(--hkb-border); font-size: 12px; }
+html[data-theme] .billing-cycle-row { background: var(--hkb-surface); }
+html[data-theme] .billing-cycle-row small { color: var(--hkb-text-3); font-size: 11px; }
+html[data-theme] .hostel-card { border-color: var(--hkb-border); background: var(--hkb-surface); }
+html[data-theme] .hostel-card:is(:hover, .selected) { border-color: var(--hkb-accent-ring); background: var(--hkb-surface-2); }
+html[data-theme] .hostel-card b { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] :is(.hostel-card small, .person-cell small) { color: var(--hkb-text-3); font-size: 12px; }
+
+/* 11. Empty states ------------------------------------------------------------------------ */
+html[data-theme] .empty-state h3 { color: var(--hkb-text); }
+html[data-theme] .empty-state p { color: var(--hkb-text-3); font-size: 13px; }
+
+/* 12. Buttons ------------------------------------------------------------------------------- */
+html[data-theme] .button { border-radius: var(--hkb-radius-sm); font-size: 13px; font-weight: 650; min-height: 40px; }
+html[data-theme] .button-primary {
+  background: var(--hkb-accent);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 1px 2px #10182826, inset 0 1px 0 #ffffff1f;
+}
+html[data-theme] .button-primary:hover:not(:disabled) { background: var(--hkb-accent-strong); box-shadow: 0 6px 16px #4b2a8a40; transform: translateY(-1px); }
+html[data-theme] .button-muted {
+  background: var(--hkb-surface);
+  border-color: var(--hkb-border-strong);
+  color: var(--hkb-text);
+  box-shadow: var(--hkb-shadow-sm);
+}
+html[data-theme] .button-muted:hover:not(:disabled) { background: var(--hkb-surface-3); border-color: var(--hkb-border-strong); color: var(--hkb-text); }
+html[data-theme] :is(.text-button, .auth-switch button) { color: var(--hkb-accent-text); }
+html[data-theme] .auth-page .auth-switch button { color: #d0b5ff; }
+html[data-theme] .main-area .icon-button { color: var(--hkb-text-3); }
+html[data-theme] .main-area .icon-button:hover { background: var(--hkb-surface-3); color: var(--hkb-accent-text); }
+html[data-theme] .expense-row-actions button { color: var(--hkb-text-3); }
+html[data-theme] .expense-row-actions button:hover { background: var(--hkb-surface-3); color: var(--hkb-accent-text); }
+html[data-theme] .danger-text { color: var(--hkb-danger); }
+html[data-theme] :is(.dialog-actions button) { border-color: var(--hkb-border-strong); background: var(--hkb-surface); color: var(--hkb-text); border-radius: var(--hkb-radius-sm); }
+html[data-theme] .dialog-actions .primary-button { border-color: transparent; background: var(--hkb-accent); color: #fff; }
+html[data-theme] .dialog-actions .primary-button:hover:not(:disabled) { background: var(--hkb-accent-strong); }
+
+/* 13. Form fields inside the app and its dialogs (not the always-dark sign-in page) -------- */
+html[data-theme] :is(.app-shell, .dialog-backdrop, .modal-backdrop, .expense-modal-backdrop, .hostel-import-backdrop, .hosteller-import-backdrop, .drawer-backdrop, .bed-drawer)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea) {
+  background-color: var(--hkb-surface);
+  border-color: var(--hkb-border-strong);
+  color: var(--hkb-text);
+  border-radius: var(--hkb-radius-xs);
+}
+html[data-theme] :is(.app-shell, .dialog-backdrop, .modal-backdrop, .expense-modal-backdrop, .hostel-import-backdrop, .hosteller-import-backdrop, .drawer-backdrop, .bed-drawer)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), select, textarea):focus {
+  border-color: var(--hkb-accent-text);
+  box-shadow: 0 0 0 3px var(--hkb-accent-ring);
+  outline: none;
+}
+html[data-theme] :is(.app-shell, .dialog-backdrop, .modal-backdrop, .expense-modal-backdrop, .hostel-import-backdrop, .hosteller-import-backdrop, .drawer-backdrop, .bed-drawer) ::placeholder { color: var(--hkb-text-3); opacity: 1; }
+/* Wrappers that draw their own box around an inner input (search fields). */
+html[data-theme] .expense-search > div { background: var(--hkb-surface); border-color: var(--hkb-border-strong); color: var(--hkb-text-3); }
+html[data-theme] .expense-search input { box-shadow: none !important; border: 0 !important; background: transparent !important; }
+html[data-theme] :is(.field span, .settings-form > label > span, .expense-form > label > span, .expense-hostel-name > span, .owner-settings-form label > span, .expense-filter-toolbar label > span, .expense-date-range label > span) {
+  color: var(--hkb-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+html[data-theme] .expense-hostel-name strong { color: var(--hkb-text); }
+html[data-theme] :is(.expense-filter-toolbar input, .expense-filter-toolbar select, .expense-date-range input) { font-size: 13px; }
+
+/* Expenses page: on laptop screens the page used to be wider than the window. The page grid
+   let the 760px-wide ledger table stretch every section, and the five-column filter bar
+   needed ~840px. Sections may now shrink (the table scrolls inside its own box) and the
+   filters wrap to the space available. */
+html[data-theme] .expenses-page { grid-template-columns: minmax(0, 1fr); }
+html[data-theme] .expenses-page > * { min-width: 0; }
+html[data-theme] .expense-filter-toolbar { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+html[data-theme] .expense-table td:first-child { white-space: nowrap; }
+html[data-theme] .period-total small { color: var(--hkb-text-3); font-size: 10px; }
+html[data-theme] .period-total strong { color: var(--hkb-accent-text); }
+html[data-theme] .expenses-section-heading > span { color: var(--hkb-text-3); font-size: 12px; }
+@media (max-width: 650px) {
+  html[data-theme] .expense-filter-toolbar { grid-template-columns: 1fr 1fr; }
+}
+
+/* 14. Dialogs, drawers and menus ----------------------------------------------------------- */
+html[data-theme] :is(.dialog-backdrop, .modal-backdrop, .expense-modal-backdrop, .hostel-import-backdrop, .hosteller-import-backdrop, .drawer-backdrop) {
+  background: #0a0e1a99;
+  backdrop-filter: blur(6px);
+}
+html[data-theme] :is(.modal, .app-dialog, .expense-modal, .hosteller-import-dialog, .hostel-import-dialog, .bed-drawer) {
+  background: var(--hkb-surface);
+  border: 1px solid var(--hkb-border);
+  color: var(--hkb-text);
+  box-shadow: var(--hkb-shadow-lg);
+}
+html[data-theme] :is(.modal, .app-dialog, .expense-modal, .hosteller-import-dialog, .hostel-import-dialog) { border-radius: 18px; }
+html[data-theme] :is(.modal-heading h2, .app-dialog h2, .expense-modal > header h2) { color: var(--hkb-text); }
+html[data-theme] .app-dialog > p { color: var(--hkb-text-3); }
+html[data-theme] .dialog-close { color: var(--hkb-text-3); }
+html[data-theme] .dialog-close:hover { background: var(--hkb-surface-3); color: var(--hkb-accent-text); }
+html[data-theme] .dialog-balance strong { color: var(--hkb-accent-text); }
+html[data-theme] .hostel-add-menu { background: var(--hkb-surface); border-color: var(--hkb-border); box-shadow: var(--hkb-shadow-lg); }
+html[data-theme] .hostel-add-menu > button:is(:hover, :focus-visible) { background: var(--hkb-surface-3); }
+html[data-theme] .hostel-add-menu b { color: var(--hkb-text); font-size: 13px; }
+html[data-theme] .hostel-add-menu small { color: var(--hkb-text-3); font-size: 12px; }
+
+/* 15. Messages ----------------------------------------------------------------------------- */
+html[data-theme] :is(.page-error, .expenses-feedback.error, .overview-error) {
+  border-color: color-mix(in srgb, var(--hkb-danger) 35%, transparent);
+  background: var(--hkb-danger-soft);
+  color: var(--hkb-danger);
+  font-size: 13px;
+}
+html[data-theme] .inline-error { color: var(--hkb-danger); font-size: 12px; }
+html[data-theme] .expenses-feedback.success {
+  border-color: color-mix(in srgb, var(--hkb-success) 35%, transparent);
+  background: var(--hkb-success-soft);
+  color: var(--hkb-success);
+  font-size: 13px;
+}
+
+/* 16. Floor and bed plans ------------------------------------------------------------------ */
+html[data-theme] .room-plan-head small { color: var(--hkb-text-3); font-size: 11px; }
+html[data-theme] .bed-plan-item > b { font-size: 12px; }
+html[data-theme] .bed-plan-item > :is(small, strong) { font-size: 11px; }
+html[data-theme='dark'] .bed-plan-item { background: var(--hkb-surface-2); border-color: var(--hkb-border); color: var(--hkb-text-2); }
+html[data-theme='dark'] .bed-plan-item > small { color: var(--hkb-text-3); }
+html[data-theme='dark'] .bed-available { background: #63d3a112; border-color: #63d3a140; }
+html[data-theme='dark'] .bed-occupied { background: #6fa8f012; border-color: #6fa8f040; }
+html[data-theme='dark'] .bed-vacating-soon { background: #f1c26b12; border-color: #f1c26b40; }
+html[data-theme='dark'] .bed-payment-overdue { background: #f2909b14; border-color: #f2909b45; }
+html[data-theme='dark'] .bed-under-maintenance { background: #ffffff08; border-color: var(--hkb-border-strong); color: var(--hkb-text-3); }
+html[data-theme='dark'] .bed-plan-item > strong { color: var(--hkb-danger); }
+html[data-theme='dark'] .bed-add-empty { background: transparent; border-color: var(--hkb-border-strong); color: var(--hkb-accent-text); }
+html[data-theme] .floor-selection-prompt { color: var(--hkb-accent-text); }
+html[data-theme] .floor-selection-prompt p { color: var(--hkb-text-3); font-size: 13px; }
+
+/* 17. Overview: align its cards and small labels with the rest of the app ------------------ */
+/* Cards in one row share a height; keep their content top-aligned so labels line up. */
+html[data-theme] :is(.overview-kpi, .stat-card) { align-content: start; }
+html[data-theme] .overview-kpi > span { font-size: 11px; color: var(--hkb-text-3); }
+html[data-theme] .overview-kpi > strong { color: var(--hkb-text); }
+html[data-theme] .overview-kpi > small { font-size: 12px; color: var(--hkb-text-3); }
+html[data-theme] .overview-kpi.profit.positive > strong { color: var(--hkb-success); }
+html[data-theme] .overview-kpi.profit.negative > strong { color: var(--hkb-danger); }
+html[data-theme] :is(.overview-chart-header h2, .overview-section-title h2, .overview-insights-heading h2) { color: var(--hkb-text); }
+html[data-theme] :is(.overview-chart-header p, .overview-section-title p, .overview-insights-heading p, .overview-footnote, .overview-chart-note, .overview-benchmark-note) { color: var(--hkb-text-3); }
+html[data-theme] :is(.overview-controls label > span, .overview-date-fields label > span, .overview-category-panel .overview-select > span) { color: var(--hkb-text-2); font-size: 12px; }
+html[data-theme] .overview-chart-total strong { color: var(--hkb-accent-text); }
+html[data-theme] .overview-expense-chart-total strong { color: var(--hkb-accent-text); }
+html[data-theme] .overview-insight-column { border-radius: var(--hkb-radius-sm); }
+html[data-theme] .overview-insight-column.positive { background: var(--hkb-success-soft); border-color: color-mix(in srgb, var(--hkb-success) 30%, transparent); color: var(--hkb-success); }
+html[data-theme] .overview-insight-column.negative { background: var(--hkb-danger-soft); border-color: color-mix(in srgb, var(--hkb-danger) 30%, transparent); color: var(--hkb-danger); }
+html[data-theme] .overview-insight-column > .overview-insight { background: var(--hkb-surface); border-color: var(--hkb-border); }
+html[data-theme] .overview-insight-column > .overview-insight strong { color: var(--hkb-text); }
+html[data-theme] :is(.overview-insight-column > .overview-insight p, .overview-insights-empty, .overview-insight-column > p) { color: var(--hkb-text-3); font-size: 12px; }
+html[data-theme] .overview-live-pill {
+  border-color: color-mix(in srgb, var(--hkb-success) 30%, transparent);
+  background: var(--hkb-success-soft);
+  color: var(--hkb-success);
+  font-size: 10px;
+}
+
+/* 18. Motion preferences -------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] :is(.hostel-tile, tbody tr) { transition: none; }
+  html[data-theme] :is(.hostel-tile:hover, .button-primary:hover:not(:disabled)) { transform: none; }
+}
