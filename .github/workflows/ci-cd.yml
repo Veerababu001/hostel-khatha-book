@@ -1,0 +1,177 @@
+# CI: build the frontend, test the backend, apply the migrations to a real MySQL 8,
+#     then start the whole stack with docker compose and check that it answers.
+# CD: on pushes to develop or main, publish the backend and frontend images to the
+#     GitHub Container Registry (private, like this repository).
+
+name: CI/CD
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B -f backend/pom.xml test
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
+
+  database:
+    name: Database migrations on MySQL 8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check migration names run V1, V2, ... with no gaps
+        run: |
+          versions=$(ls database/migrations | sed -n 's/^V\([0-9]\+\)__.*\.sql$/\1/p' | sort -n)
+          expected=1
+          for v in $versions; do
+            if [ "$v" -ne "$expected" ]; then echo "::error::Expected V$expected but found V$v"; exit 1; fi
+            expected=$((expected + 1))
+          done
+          echo "Migrations V1 to V$((expected - 1)) are in sequence."
+
+      - name: Start a throwaway MySQL 8
+        run: |
+          pw=$(openssl rand -hex 24)
+          echo "::add-mask::$pw"
+          echo "DB_ROOT_PW=$pw" >> "$GITHUB_ENV"
+          docker run -d --name mysql -p 3306:3306 \
+            -e MYSQL_ROOT_PASSWORD="$pw" -e MYSQL_DATABASE=hostel_katha_book_dev mysql:8.4
+          for i in $(seq 1 60); do
+            docker exec -e MYSQL_PWD="$pw" mysql mysqladmin ping -h 127.0.0.1 -uroot --silent && exit 0
+            sleep 2
+          done
+          docker logs mysql; exit 1
+
+      - name: Apply migrations with Flyway
+        run: |
+          docker run --rm --network host -v "$PWD/database/migrations:/flyway/sql:ro" flyway/flyway:13 \
+            "-url=jdbc:mysql://127.0.0.1:3306/hostel_katha_book_dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&permitMysqlScheme=true" \
+            -user=root "-password=$DB_ROOT_PW" -locations=filesystem:/flyway/sql \
+            -validateMigrationNaming=true migrate info
+
+      - name: Run the database smoke test
+        run: docker exec -i -e MYSQL_PWD="$DB_ROOT_PW" mysql mysql -uroot hostel_katha_book_dev < database/tests/smoke_test.sql
+
+  stack:
+    name: Whole app with docker compose
+    needs: [frontend, backend, database]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create a throwaway .env
+        run: |
+          root_pw=$(openssl rand -hex 24); app_pw=$(openssl rand -hex 24); jwt=$(openssl rand -base64 32)
+          echo "::add-mask::$root_pw"; echo "::add-mask::$app_pw"; echo "::add-mask::$jwt"
+          printf 'MYSQL_ROOT_PASSWORD=%s\nMYSQL_APP_PASSWORD=%s\nAPP_JWT_SECRET_BASE64=%s\nHKB_IMAGE_PREFIX=hkb-ci\nHKB_TAG=ci\n' \
+            "$root_pw" "$app_pw" "$jwt" > .env
+
+      - name: Build and start the stack
+        run: docker compose up -d --build
+
+      - name: Check the API and the web app answer
+        run: |
+          for i in $(seq 1 90); do
+            api=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/hostels || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4173/ || true)
+            if { [ "$api" = 401 ] || [ "$api" = 403 ]; } && [ "$web" = 200 ]; then
+              echo "API refuses requests without a token ($api) and the web app is served ($web)."
+              curl -sI http://localhost:4173/ | grep -i '^content-security-policy:' \
+                || { echo "::error::Web app is missing its Content-Security-Policy header"; exit 1; }
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Stack did not become ready (api=$api web=$web)"; exit 1
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  publish:
+    name: Publish images
+    needs: [stack]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image name (registry names must be lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-${{ matrix.component }}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=branch
+            type=sha,format=short
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.component }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}

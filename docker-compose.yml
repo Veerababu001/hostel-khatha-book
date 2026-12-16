@@ -1,0 +1,77 @@
+# Runs the whole Hostel Katha Book stack for testing: MySQL 8, Flyway migrations,
+# the Spring Boot API and the web app.
+#
+#   1. Copy .env.example to .env and fill in the three values (see README.md).
+#   2. docker compose up --build
+#   3. Open http://localhost:4173
+#
+# For local testing only. Not a production deployment (see SECURITY.md, R-7).
+
+name: hostel-katha-book
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: hostel_katha_book_dev
+      MYSQL_USER: hkb_app
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?Set MYSQL_APP_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Applies database/migrations (V1, V2, ...) and exits. Already-applied ones are skipped.
+  flyway:
+    image: flyway/flyway:13
+    command:
+      - -url=jdbc:mysql://mysql:3306/hostel_katha_book_dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&permitMysqlScheme=true
+      - -user=root
+      - -password=${MYSQL_ROOT_PASSWORD}
+      - -locations=filesystem:/flyway/sql
+      - -validateMigrationNaming=true
+      - -connectRetries=10
+      - migrate
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  backend:
+    image: ${HKB_IMAGE_PREFIX:-ghcr.io/veerababu001/hostel-khatha-book}-backend:${HKB_TAG:-develop}
+    build: ./backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/hostel_katha_book_dev?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: hkb_app
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD}
+      APP_JWT_SECRET_BASE64: ${APP_JWT_SECRET_BASE64:?Set APP_JWT_SECRET_BASE64 in .env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4173
+      APP_FRONTEND_URL: http://localhost:4173
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
+  frontend:
+    image: ${HKB_IMAGE_PREFIX:-ghcr.io/veerababu001/hostel-khatha-book}-frontend:${HKB_TAG:-develop}
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080/api/v1
+    environment:
+      API_ORIGIN: http://localhost:8080
+    ports:
+      - "127.0.0.1:4173:8080"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:
