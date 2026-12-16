@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+  mail:
+    host: localhost
+    port: 1025
+
+app:
+  security:
+    jwt:
+      secret-base64: 8Syyyi08vMYCFWehoWDDd9nUw6XtBH04JH2ijr4ZNvA=
+      issuer: hostel-katha-book-api
+      access-token-ttl: PT1H
+  cors:
+    allowed-origins: http://localhost:5173
+  frontend-url: http://localhost:5173
+  mail:
+    from: no-reply@hostelkathabook.test

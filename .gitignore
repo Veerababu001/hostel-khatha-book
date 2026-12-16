@@ -7,6 +7,10 @@ build/
 node_modules/
 .idea/
 .vscode/
+.settings/
+.project
+.classpath
+bin/
 .DS_Store
 .tools/
 dist/
