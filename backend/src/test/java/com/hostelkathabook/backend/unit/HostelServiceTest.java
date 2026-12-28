@@ -1,7 +1,8 @@
-package com.hostelkathabook.backend.application;
+package com.hostelkathabook.backend.unit;
 
 import com.hostelkathabook.backend.api.dto.Requests;
 import com.hostelkathabook.backend.api.dto.Responses;
+import com.hostelkathabook.backend.application.HostelService;
 import com.hostelkathabook.backend.common.NotFoundException;
 import com.hostelkathabook.backend.domain.Hostel;
 import com.hostelkathabook.backend.domain.HostelStatus;

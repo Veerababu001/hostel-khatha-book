@@ -1,5 +1,6 @@
-package com.hostelkathabook.backend.api;
+package com.hostelkathabook.backend.unit;
 
+import com.hostelkathabook.backend.api.HostelController;
 import com.hostelkathabook.backend.api.dto.Requests;
 import com.hostelkathabook.backend.api.dto.Responses;
 import com.hostelkathabook.backend.application.HostelService;

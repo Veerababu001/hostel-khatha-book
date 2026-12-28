@@ -1,4 +1,4 @@
-package com.hostelkathabook.backend.api;
+package com.hostelkathabook.backend.integration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Exercises the finance write/read path through HTTP, services, JPA, and the test database. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url=jdbc:h2:mem:finance-flow-test;DB_CLOSE_DELAY=-1;MODE=MySQL")
-class FinancialFlowIntegrationTest {
+class FinancialFlowIT {
 
     @LocalServerPort
     private int port;

@@ -1,9 +1,11 @@
-package com.hostelkathabook.backend.security;
+package com.hostelkathabook.backend.unit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+
+import com.hostelkathabook.backend.security.AuthRateLimitFilter;
 
 import java.time.Clock;
 import java.time.Duration;

@@ -1,8 +1,11 @@
-package com.hostelkathabook.backend.persistence;
+package com.hostelkathabook.backend.database;
 
 import com.hostelkathabook.backend.domain.Hostel;
 import com.hostelkathabook.backend.domain.HostelStatus;
 import com.hostelkathabook.backend.domain.Owner;
+import com.hostelkathabook.backend.persistence.HostelRepository;
+import com.hostelkathabook.backend.persistence.OwnerRepository;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class HostelRepositoryTest {
+class HostelRepositoryIT {
 
     @Autowired
     private HostelRepository hostelRepository;
