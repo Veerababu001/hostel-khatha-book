@@ -81,7 +81,7 @@ docker compose up
 request into them:
 
 1. **Frontend build:** `npm ci`, `npm audit`, `npm run build`.
-2. **Backend tests:** `mvn test` (H2 test database).
+2. **Backend tests:** `mvn verify` (unit and integration tests, H2 test database).
 3. **Database migrations:** checks V1, V2, ... are in sequence, applies them to a fresh MySQL 8
    with Flyway and runs `database/tests/smoke_test.sql`.
 4. **Whole app:** starts the stack with `docker compose` and checks that the API rejects

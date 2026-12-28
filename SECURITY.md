@@ -23,7 +23,7 @@ change when a risk opens or closes.
    production host's headers, and note it below.
 7. **Money.** Do totals come from recorded payments and expenses? Label any estimate
    as an estimate; never show it as collected money.
-8. **Checks.** Run `npm run build --prefix frontend` and `mvn -f backend/pom.xml test`,
+8. **Checks.** Run `npm run build --prefix frontend` and `mvn -f backend/pom.xml verify`,
    and report real results.
 
 ## In place today (checked 2026-12-09)
@@ -32,7 +32,7 @@ change when a risk opens or closes.
 |---|---|---|
 | Passwords | Stored as BCrypt hashes (cost 12); never returned by the API. | Code review |
 | Sign-in tokens | Signed JWT (HS256) with issuer check; secret must be at least 32 bytes and comes from `APP_JWT_SECRET_BASE64`. The API refuses to start without it. | Code review |
-| Owner isolation | Queries are scoped to the owner from the token. | `FinancialFlowIntegrationTest` |
+| Owner isolation | Queries are scoped to the owner from the token. | `FinancialFlowIT` |
 | Sign-in abuse limits | Per client address, per 15 minutes: 10 sign-in, 5 sign-up and 5 password forgot/reset requests (adjustable with `app.security.rate-limit.*`). Extra requests get HTTP 429 with `Retry-After`. | `AuthRateLimitFilterTest` |
 | API headers | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, plus Spring Security defaults (`nosniff`, `X-Frame-Options: DENY`, no-cache). | Code review; test suite passes |
 | Web app headers | Dev server and `vite preview`: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`. `vite preview` also sends a strict CSP (scripts only from our origin; API origin from `VITE_API_URL`). | Response headers; signed in and used the Overview under the CSP with no console errors |
