@@ -9,10 +9,9 @@ hostellers, admissions, billing, payments, expenses and portfolio reports.
 | API | `backend/` | Java 21, Spring Boot 4 | [backend/README.md](backend/README.md) |
 | Database | `database/` | MySQL 8, Flyway migrations | [database/README.md](database/README.md) |
 
-## Run the whole app (for testing)
+## Run the app
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Git. Nothing else
-(no Java, Node or MySQL) has to be installed.
+You need Git, JDK 21 or later, Apache Maven, Node.js, MySQL 8 and the Flyway CLI 13.11.1.
 
 1. Get the code:
 
@@ -21,39 +20,33 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and G
    cd hostel-khatha-book
    ```
 
-2. Create your private settings file. Copy `.env.example` to `.env`, then fill in the three
-   values. The two database passwords can be any long random text. For
-   `APP_JWT_SECRET_BASE64`, generate 32 random bytes in PowerShell:
+2. Start MySQL, create the database and apply the migrations. Follow
+   [database/README.md](database/README.md), which also says where to put the Flyway CLI.
+3. Set the backend environment variables (database login and JWT key) described in
+   [backend/README.md](backend/README.md), then start the API in the same window:
 
    ```powershell
-   Copy-Item .env.example .env
-   $bytes = New-Object byte[] 32
-   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-   [Convert]::ToBase64String($bytes)
+   mvn -f backend/pom.xml spring-boot:run
    ```
 
-   `.env` is ignored by Git. Never commit it.
-
-3. Start everything:
+4. In a second window, start the web app:
 
    ```powershell
-   docker compose up --build
+   npm ci --prefix frontend
+   npm run dev --prefix frontend
    ```
 
-   The first start downloads and builds images and takes several minutes. MySQL starts,
-   Flyway applies the migrations, then the API and the web app start.
+5. Open <http://localhost:5173> and create an owner account.
 
-4. Open <http://localhost:4173> and create an owner account.
+Never commit passwords or keys. Optional sample data is described in
+[database/seed/README.md](database/seed/README.md).
 
-| Service | Address |
-|---|---|
-| Web app | <http://localhost:4173> |
-| API | <http://localhost:8080/api/v1> |
-| MySQL | `localhost:3306`, database `hostel_katha_book_dev`, user `hkb_app` |
+## Checks
 
-Stop with `Ctrl+C`, or `docker compose down`. Data stays in a Docker volume between runs;
-`docker compose down -v` deletes it and starts from an empty database next time.
-Optional sample data is described in [database/seed/README.md](database/seed/README.md).
+```powershell
+npm run build --prefix frontend
+mvn -f backend/pom.xml verify
+```
 
 ## Working rules
 
